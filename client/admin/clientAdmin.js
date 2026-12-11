@@ -392,10 +392,22 @@ function updateScoreCalcHint() {
   }
 }
 
+function resetDropzoneUI() {
+  const dzSoal = document.getElementById("dropzone-soal");
+  const dzKj = document.getElementById("dropzone-kj");
+  const stSoal = document.getElementById("status-soal-file");
+  const stKj = document.getElementById("status-kj-file");
+  if (dzSoal) dzSoal.classList.remove("has-file");
+  if (dzKj) dzKj.classList.remove("has-file");
+  if (stSoal) stSoal.textContent = "Klik untuk pilih file Word soal";
+  if (stKj) stKj.textContent = "Klik untuk pilih file Word KJ";
+}
+
 function openCreateExamModal(editExamId = null) {
   parsedCreateQuestions = null;
   const form = document.getElementById("create-exam-form");
   form.reset();
+  resetDropzoneUI();
   document.getElementById("ce-error-box").classList.add("hidden");
   document.getElementById("ce-preview-panel").classList.add("hidden");
 
@@ -444,6 +456,22 @@ async function previewExamDocxUpload() {
   const previewPanel = document.getElementById("ce-preview-panel");
 
   const soalFile = soalInput.files?.[0];
+  const kjFile = kjInput.files?.[0];
+
+  const dzSoal = document.getElementById("dropzone-soal");
+  const stSoal = document.getElementById("status-soal-file");
+  if (dzSoal && stSoal) {
+    dzSoal.classList.toggle("has-file", Boolean(soalFile));
+    stSoal.textContent = soalFile ? `✓ ${soalFile.name}` : "Klik untuk pilih file Word soal";
+  }
+
+  const dzKj = document.getElementById("dropzone-kj");
+  const stKj = document.getElementById("status-kj-file");
+  if (dzKj && stKj) {
+    dzKj.classList.toggle("has-file", Boolean(kjFile));
+    stKj.textContent = kjFile ? `✓ ${kjFile.name}` : "Klik untuk pilih file Word KJ";
+  }
+
   if (!soalFile) {
     parsedCreateQuestions = null;
     previewPanel.classList.add("hidden");
@@ -454,7 +482,6 @@ async function previewExamDocxUpload() {
   errBox.classList.add("hidden");
   try {
     const soalBuf = await soalFile.arrayBuffer();
-    const kjFile = kjInput.files?.[0];
     const kjBuf = kjFile ? await kjFile.arrayBuffer() : null;
     const defaultCat = document.getElementById("ce-default-cat").value.trim() || "TIU";
 
