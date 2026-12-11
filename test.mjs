@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   BRAND_CONFIG,
-  SERVER_TIERS,
+  NAV_PAGES,
+  PACKAGE_CLASSES,
+  ALL_SPECS,
   ALL_PACKAGES,
   DEMO_QUESTIONS,
+  recommendPackageForParticipants,
   calculateExamScore,
   buildWhatsAppUrl
 } from "./data.js";
@@ -14,35 +17,74 @@ import {
   getBotResponse,
   buildChatWhatsAppUrl
 } from "./chatKnowledge.js";
+import {
+  INFRA_CONFIG,
+  INITIAL_CLIENTS,
+  INITIAL_EXAMS,
+  INITIAL_QUESTIONS,
+  INITIAL_MONITORING,
+  buildClientSubdomain,
+  computeDashboardMetrics,
+  buildNginxConfig,
+  buildMonitoringCsv
+} from "./admin/adminData.js";
 
-// 1. Validasi konfigurasi brand & paket tiers
+// 1. Validasi brand, navigasi multi-halaman & struktur 3 kelas paket
 assert.equal(BRAND_CONFIG.targetDomain, "cat.wadiweb.my.id");
 assert.equal(BRAND_CONFIG.whatsappNumber, "6285133383215");
-assert.equal(SERVER_TIERS.length, 3, "Harus memiliki 3 spek server (2GB, 4GB, 8GB)");
-assert.equal(ALL_PACKAGES.length, 12, "Harus memiliki 12 kombinasi paket (3 spek x 4 durasi)");
+assert.equal(NAV_PAGES.length, 6, "Harus memiliki 6 halaman navbar terpisah");
+assert.equal(PACKAGE_CLASSES.length, 3, "Harus memiliki 3 kelas: Kere Hore, Profesional, Exclusive");
+assert.equal(ALL_SPECS.length, 9, "Harus memiliki 9 spek (3 kelas x 3 spek RAM)");
+assert.equal(ALL_PACKAGES.length, 36, "Harus memiliki 36 kombinasi paket (3 kelas x 3 spek x 4 tenor)");
 assert.ok(DEMO_QUESTIONS.length >= 5, "Harus memiliki minimal 5 soal demo");
 
-// Validasi harga jual & limit spesifik
-const spec2 = SERVER_TIERS.find((t) => t.id === "spec-2gb");
-assert.equal(spec2.maxActive, 75);
-assert.equal(spec2.durations.find((d) => d.duration === "1 Bulan").price, "Rp 299.000");
-assert.equal(spec2.durations.find((d) => d.duration === "3 Bulan").price, "Rp 699.000");
-assert.equal(spec2.durations.find((d) => d.duration === "6 Bulan").price, "Rp 1.299.000");
-assert.equal(spec2.durations.find((d) => d.duration === "1 Tahun").price, "Rp 2.299.000");
+// Validasi kelas Kere Hore (Cloud VPS Lite)
+const kereHore = PACKAGE_CLASSES.find((c) => c.id === "kere-hore");
+assert.equal(kereHore.infraName, "Cloud VPS Lite");
+assert.equal(kereHore.popular, false);
+assert.equal(kereHore.specs[0].maxActive, 75);
+assert.equal(kereHore.specs[1].maxActive, 180);
+assert.equal(kereHore.specs[2].maxActive, 450);
+assert.equal(kereHore.specs[0].durations.find((d) => d.durKey === "1bln").priceNum, 299000);
+assert.equal(kereHore.specs[0].durations.find((d) => d.durKey === "1thn").priceNum, 2699000);
 
-const spec4 = SERVER_TIERS.find((t) => t.id === "spec-4gb");
-assert.equal(spec4.maxActive, 200);
-assert.equal(spec4.durations.find((d) => d.duration === "1 Bulan").price, "Rp 549.000");
-assert.equal(spec4.durations.find((d) => d.duration === "3 Bulan").price, "Rp 1.449.000");
-assert.equal(spec4.durations.find((d) => d.duration === "6 Bulan").price, "Rp 2.699.000");
-assert.equal(spec4.durations.find((d) => d.duration === "1 Tahun").price, "Rp 4.799.000");
+// Validasi kelas Profesional Populer (Cloud Hosting Cirrus)
+const pro = PACKAGE_CLASSES.find((c) => c.id === "profesional");
+assert.equal(pro.infraName, "Cloud Hosting Cirrus");
+assert.equal(pro.popular, true);
+assert.equal(pro.specs[0].maxActive, 60);
+assert.equal(pro.specs[1].maxActive, 150);
+assert.equal(pro.specs[2].maxActive, 300);
+assert.equal(pro.specs[0].durations.find((d) => d.durKey === "1bln").priceNum, 449000);
+assert.equal(pro.specs[1].durations.find((d) => d.durKey === "3bln").priceNum, 1799000);
+assert.equal(pro.specs[2].durations.find((d) => d.durKey === "1thn").priceNum, 9299000);
 
-const spec8 = SERVER_TIERS.find((t) => t.id === "spec-8gb");
-assert.equal(spec8.maxActive, 500);
-assert.equal(spec8.durations.find((d) => d.duration === "1 Bulan").price, "Rp 1.099.000");
-assert.equal(spec8.durations.find((d) => d.duration === "3 Bulan").price, "Rp 2.899.000");
-assert.equal(spec8.durations.find((d) => d.duration === "6 Bulan").price, "Rp 5.499.000");
-assert.equal(spec8.durations.find((d) => d.duration === "1 Tahun").price, "Rp 9.899.000");
+// Validasi kelas Exclusive (Cloud VPS Turbo)
+const exc = PACKAGE_CLASSES.find((c) => c.id === "exclusive");
+assert.equal(exc.infraName, "Cloud VPS Turbo");
+assert.equal(exc.popular, false);
+assert.equal(exc.specs[0].maxActive, 100);
+assert.equal(exc.specs[1].maxActive, 250);
+assert.equal(exc.specs[2].maxActive, 600);
+assert.equal(exc.specs[0].durations.find((d) => d.durKey === "1bln").priceNum, 649000);
+assert.equal(exc.specs[2].durations.find((d) => d.durKey === "1thn").priceNum, 21499000);
+
+// Validasi konsistensi: harga per bulan makin murah untuk tenor lebih panjang
+for (const spec of ALL_SPECS) {
+  const [m1, m3, m6, m12] = spec.durations;
+  assert.ok(m3.perMonthNum < m1.perMonthNum, `Tenor 3bln harus lebih hemat/bln di ${spec.id}`);
+  assert.ok(m6.perMonthNum < m3.perMonthNum, `Tenor 6bln harus lebih hemat/bln di ${spec.id}`);
+  assert.ok(m12.perMonthNum < m6.perMonthNum, `Tenor 1thn harus lebih hemat/bln di ${spec.id}`);
+}
+
+// Validasi helper rekomendasi peserta (contoh kasus 40 peserta & 400 peserta)
+const rec40 = recommendPackageForParticipants(40);
+assert.equal(rec40.recommended.id, "profesional-2gb");
+assert.equal(rec40.budget.id, "kere-hore-2gb");
+
+const rec400 = recommendPackageForParticipants(400);
+assert.equal(rec400.recommended.id, "exclusive-8gb");
+assert.equal(rec400.budget.id, "kere-hore-8gb");
 
 // 2. Validasi kalkulasi nilai sempurna (100%)
 const allCorrectAnswers = Object.fromEntries(
@@ -58,8 +100,8 @@ assert.equal(fullReport.passed, true);
 const firstQ = DEMO_QUESTIONS[0];
 const secondQ = DEMO_QUESTIONS[1];
 const partialAnswers = {
-  [firstQ.id]: firstQ.answerIndex, // benar
-  [secondQ.id]: (secondQ.answerIndex + 1) % secondQ.options.length // salah
+  [firstQ.id]: firstQ.answerIndex,
+  [secondQ.id]: (secondQ.answerIndex + 1) % secondQ.options.length
 };
 const partialReport = calculateExamScore(DEMO_QUESTIONS, partialAnswers);
 assert.equal(partialReport.answered, 2);
@@ -70,80 +112,117 @@ assert.equal(partialReport.passed, false);
 
 // 4. Validasi generator link WhatsApp Form
 const waUrl = buildWhatsAppUrl(BRAND_CONFIG.whatsappNumber, {
-  packageName: "Spek 4 GB RAM (3 Bulan) — Rp 1.449.000",
+  packageName: "Paket Profesional — Cirrus 2 GB RAM (1 Bulan) — Rp 449.000",
   clientName: "Bimbel Presisi",
-  participants: "120",
-  notes: "Siap minggu depan"
+  participants: "40",
+  notes: "Tes hari ini"
 });
 assert.ok(waUrl.startsWith("https://wa.me/6285133383215?text="));
 assert.ok(decodeURIComponent(waUrl).includes("Bimbel Presisi"));
-assert.ok(decodeURIComponent(waUrl).includes("1.449.000"));
+assert.ok(decodeURIComponent(waUrl).includes("449.000"));
 
-// 5. Validasi Smart Chat Assistant "Derema" (Intent Matching + Auto-Summary + WA URL)
+// 5. Validasi Smart Chat Assistant "Derema" (3 Kelas Paket + Anti-Cheat + Lead Summary)
 assert.equal(ASSISTANT_INFO.name, "Derema");
 assert.ok(fs.existsSync(new URL("./public/images/derema-avatar.svg", import.meta.url)), "Aset avatar Derema harus ada");
 
 let chatCtx = createInitialChatContext();
 
-const resPricing = getBotResponse("Lihat Daftar Harga Paket", chatCtx);
-assert.ok(resPricing.reply.includes("Spek 2 GB"));
-assert.ok(resPricing.reply.includes("Spek 4 GB"));
-assert.ok(resPricing.reply.includes("Spek 8 GB"));
-assert.equal(resPricing.showWaCta, true);
-chatCtx = resPricing.updatedContext;
+const resAll = getBotResponse("Lihat 3 Kelas Paket", chatCtx);
+assert.ok(resAll.reply.includes("Paket Kere Hore"));
+assert.ok(resAll.reply.includes("Paket Profesional"));
+assert.ok(resAll.reply.includes("Paket Exclusive"));
+assert.equal(resAll.showWaCta, true);
+assert.equal(resAll.action, "open_pricing");
+chatCtx = resAll.updatedContext;
 
-// Validasi intent spek tertentu
-const res2gb = getBotResponse("Daftar Harga Spek 2 GB", chatCtx);
-assert.ok(res2gb.reply.includes("Rp 299.000"));
-assert.ok(res2gb.reply.includes("Rp 699.000"));
-assert.ok(res2gb.reply.includes("75 peserta"));
+const resKH = getBotResponse("Paket Kere Hore (VPS Lite)", chatCtx);
+assert.ok(resKH.reply.includes("Cloud VPS Lite"));
+assert.ok(resKH.reply.includes("Rp 299.000"));
+assert.ok(resKH.reply.includes("75 peserta"));
 
-const res4gb = getBotResponse("Daftar Harga Spek 4 GB", chatCtx);
-assert.ok(res4gb.reply.includes("Rp 549.000"));
-assert.ok(res4gb.reply.includes("Rp 1.449.000"));
-assert.ok(res4gb.reply.includes("200 peserta"));
+const resPro = getBotResponse("Paket Profesional (Populer)", chatCtx);
+assert.ok(resPro.reply.includes("Cloud Hosting Cirrus"));
+assert.ok(resPro.reply.includes("Rp 449.000"));
+assert.ok(resPro.reply.includes("150 peserta"));
 
-const resPkg = getBotResponse("Saya tertarik Spek 4 GB untuk 3 Bulan di Bimbel Garuda dengan 150 siswa", chatCtx);
-chatCtx = resPkg.updatedContext;
-assert.ok(chatCtx.selectedPackage.includes("Spek 4 GB"));
+const resExc = getBotResponse("Paket Exclusive (VPS Turbo)", chatCtx);
+assert.ok(resExc.reply.includes("Cloud VPS Turbo"));
+assert.ok(resExc.reply.includes("Rp 649.000"));
+assert.ok(resExc.reply.includes("600 peserta"));
+
+const resLead = getBotResponse("Saya tertarik Profesional 4 GB 3 bulan di Bimbel Garuda dengan 120 siswa", chatCtx);
+chatCtx = resLead.updatedContext;
+assert.ok(chatCtx.selectedPackage.includes("Paket Profesional"));
 assert.ok(chatCtx.bimbelName.includes("Bimbel Garuda"));
-assert.equal(chatCtx.participants, "150 siswa");
+assert.equal(chatCtx.participants, "120 siswa");
 
 const chatWaUrl = buildChatWhatsAppUrl(BRAND_CONFIG.whatsappNumber, chatCtx);
 const decodedChatWa = decodeURIComponent(chatWaUrl);
-assert.ok(chatWaUrl.startsWith("https://wa.me/6285133383215?text="));
 assert.ok(decodedChatWa.includes("*Rangkuman Konsultasi Bersama Derema:*"));
-assert.ok(decodedChatWa.includes("Spek 4 GB"));
+assert.ok(decodedChatWa.includes("Paket Profesional"));
 assert.ok(decodedChatWa.includes("Bimbel Garuda"));
-assert.ok(decodedChatWa.includes("150 siswa"));
-assert.ok(decodedChatWa.includes("Asal Portal: cat.wadiweb.my.id"));
+assert.ok(decodedChatWa.includes("120 siswa"));
 
-// 6. Validasi aturan responsivitas multi-resolusi (CSS & HTML) & Anti-Cheat
+// 6. Validasi Multi-Halaman per Navbar, Mobile Drawer, Responsivitas & Anti-Cheat
 const cssText = fs.readFileSync(new URL("./style.css", import.meta.url), "utf8");
 const htmlText = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const appText = fs.readFileSync(new URL("./app.js", import.meta.url), "utf8");
 
+for (const page of NAV_PAGES) {
+  assert.ok(
+    htmlText.includes(`data-page="${page.id}"`),
+    `HTML harus memiliki kontainer halaman terpisah untuk: ${page.id}`
+  );
+  assert.ok(
+    htmlText.includes(`data-nav-page="${page.id}"`),
+    `Navbar harus memiliki tautan untuk halaman: ${page.id}`
+  );
+}
+
+assert.ok(htmlText.includes("nav-mobile-toggle"), "Harus memiliki tombol hamburger mobile");
+assert.ok(
+  htmlText.includes('href="./#demo-cat" class="nav-item" data-nav-page="demo-cat" target="_blank"'),
+  "Tautan Demo CAT harus membuka tab baru (target=_blank) untuk pengujian Anti-Cheat"
+);
+assert.ok(appText.includes('window.open("./#demo-cat", "_blank"'), "Derema harus membuka Demo CAT di tab baru");
+assert.ok(appText.includes("lastViolationAt"), "Harus mencegah double-count blur + visibilitychange");
+assert.equal(BRAND_CONFIG.maxExamViolations, 3, "Batas auto-submit pelanggaran harus 3x");
+assert.ok(htmlText.includes("exam-lock-overlay"), "HTML harus memuat Web Strict Mode lock overlay");
+assert.ok(htmlText.includes("exam-submit-modal"), "HTML harus memuat custom modal konfirmasi kumpulkan ujian (aman di fullscreen)");
+assert.ok(!appText.includes("window.confirm("), "app.js tidak boleh memakai window.confirm saat fullscreen (memicu blur/keluar fullscreen)");
+assert.ok(htmlText.includes("btn-resume-fullscreen"), "HTML harus memuat tombol kembali ke fullscreen");
+assert.ok(appText.includes("fullscreenchange"), "app.js harus memantau keluar dari fullscreen");
+assert.ok(appText.includes("requestFullscreen"), "app.js harus memicu Auto-Fullscreen saat mulai ujian");
+assert.ok(appText.includes("violation_limit"), "app.js harus memicu Auto-Submit paksa saat batas pelanggaran tercapai");
+assert.ok(cssText.includes("body.exam-strict-mode"), "CSS harus menyembunyikan chrome halaman saat mode ujian ketat aktif");
+assert.ok(htmlText.includes("class-tab-switcher"), "Harus memiliki switcher 3 kelas paket");
+assert.ok(htmlText.includes("spec-tab-switcher"), "Harus memiliki switcher 3 spek RAM");
+assert.ok(htmlText.includes("full-pricing-matrix"), "Harus memiliki tabel matriks lengkap");
 assert.ok(cssText.includes("overflow-x: clip"), "Harus mencegah horizontal overflow");
 assert.ok(cssText.includes("min-height: 44px"), "Harus menerapkan touch target minimal 44px");
-assert.ok(cssText.includes(".spec-tab-switcher"), "Harus memiliki tab switcher spek");
-assert.ok(cssText.includes(".savings-chip"), "Harus memiliki badge hemat");
-assert.ok(htmlText.includes("spec-tab-switcher"), "HTML harus memuat tab switcher spek");
-
-// Validasi Anti-Cheat di UI & Logika
-assert.ok(htmlText.includes("security-banner-strip"), "HTML harus memuat security banner strip");
-assert.ok(htmlText.includes("cat-security-indicator"), "HTML harus memuat security indicator saat ujian");
-assert.ok(htmlText.includes("exam-violation-alert"), "HTML harus memuat alert banner pelanggaran tab");
-assert.ok(htmlText.includes("stat-violations"), "HTML harus memuat stat box pelanggaran tab di hasil ujian");
-assert.ok(cssText.includes(".anti-cheat-locked"), "CSS harus memuat class proteksi copy & seleksi teks");
+assert.ok(cssText.includes(".nav-mobile-toggle"), "CSS harus mendukung menu drawer mobile");
+assert.ok(cssText.includes(".anti-cheat-locked"), "CSS harus memuat proteksi copy & seleksi teks");
+assert.ok(appText.includes("hashchange"), "app.js harus mendukung navigasi browser Back/Forward");
 assert.ok(appText.includes("visibilitychange"), "app.js harus memantau visibilitychange tab");
-assert.ok(appText.includes("tabViolations"), "app.js harus melacak total pelanggaran tab");
 
-// Validasi respon Derema untuk topik keamanan anti cheat
-const resSecurity = getBotResponse("Apakah ada fitur anti-cheat dan pengawasan ujian?", chatCtx);
+const resSecurity = getBotResponse("Apakah ada fitur anti-cheat?", chatCtx);
 assert.ok(resSecurity.reply.includes("Anti-Cheat"));
 assert.ok(resSecurity.reply.includes("Pindah Tab"));
 
-// 7. Validasi kelengkapan & integritas seluruh aset visual
+// Validasi alamat kantor & Google Maps di data, HTML & Derema
+assert.equal(BRAND_CONFIG.officeAddress.postalCode, "16451");
+assert.ok(BRAND_CONFIG.officeAddress.full.includes("Kesatrian Amji Attak Korps Brimob Polri"));
+assert.ok(BRAND_CONFIG.googleMapsEmbedUrl.includes("maps.google.com/maps"));
+assert.ok(htmlText.includes("Kesatrian Amji Attak Korps Brimob Polri"), "HTML harus menampilkan alamat kantor Wadiweb");
+assert.ok(htmlText.includes("Jalan Seruni III No D.2"), "HTML harus menampilkan Jalan Seruni III No D.2");
+assert.ok(htmlText.includes("office-map-frame"), "HTML harus memuat embed iframe Google Maps di halaman pesan");
+assert.ok(htmlText.includes("footer-map-card"), "HTML harus memuat kartu preview Google Maps profesional di footer");
+assert.ok(htmlText.includes("footer-map-iframe"), "Footer harus memiliki iframe preview peta interaktif");
+const resLoc = getBotResponse("Dimana alamat kantor dan google maps wadiweb?", chatCtx);
+assert.ok(resLoc.reply.includes("Kesatrian Amji Attak Korps Brimob Polri"));
+assert.ok(resLoc.reply.includes("16451"));
+
+// 7. Validasi integritas seluruh aset visual
 const assetFiles = [
   "assets/favicon.svg",
   "assets/logo-wadiweb.svg",
@@ -152,14 +231,41 @@ const assetFiles = [
 ];
 
 for (const relPath of assetFiles) {
-  assert.ok(
-    fs.existsSync(new URL(`./${relPath}`, import.meta.url)),
-    `Aset visual harus ada pada disk: ${relPath}`
-  );
-  assert.ok(
-    htmlText.includes(relPath),
-    `Aset visual harus terhubung di index.html: ${relPath}`
-  );
+  assert.ok(fs.existsSync(new URL(`./${relPath}`, import.meta.url)), `Aset hilang: ${relPath}`);
+  assert.ok(htmlText.includes(relPath), `Aset tidak terhubung di index.html: ${relPath}`);
 }
+
+// 8. Validasi Master Admin Panel Base Mode (admin.cat.wadiweb.my.id) & Klien Trial Bimbel Cakra Henta
+assert.equal(INFRA_CONFIG.adminDomain, "admin.cat.wadiweb.my.id");
+assert.equal(INFRA_CONFIG.serverIp, "202.155.14.193");
+assert.equal(INITIAL_CLIENTS.length, 1, "Seed awal harus tepat 1 klien (Bimbel Cakra Henta)");
+assert.equal(INITIAL_CLIENTS[0].name, "Bimbel Cakra Henta");
+assert.equal(INITIAL_CLIENTS[0].subdomain, "cakrahenta.cat.wadiweb.my.id");
+assert.equal(INITIAL_CLIENTS[0].status, "Trial", "Klien pertama Bimbel Cakra Henta berstatus Trial");
+assert.equal(INITIAL_CLIENTS[0].priceNum, 0, "Klien Trial memiliki tagihan Rp 0");
+assert.equal(INITIAL_CLIENTS[0].plannedParticipants, 40);
+assert.equal(buildClientSubdomain("Bimbel Cakra Henta"), "cakrahenta.cat.wadiweb.my.id");
+
+const adminMetrics = computeDashboardMetrics(INITIAL_CLIENTS, INITIAL_EXAMS, INITIAL_QUESTIONS);
+assert.equal(adminMetrics.activeClients, 1);
+assert.equal(adminMetrics.trialClients, 1);
+assert.equal(adminMetrics.paidClients, 0);
+assert.equal(adminMetrics.totalRevenueMonthly, 0);
+assert.equal(adminMetrics.totalPlannedParticipants, 40);
+assert.equal(adminMetrics.serverUtilizationPct, 53);
+
+const nginxCfg = buildNginxConfig(INITIAL_CLIENTS);
+assert.ok(nginxCfg.includes("admin.cat.wadiweb.my.id"), "Nginx config harus memuat admin.cat.wadiweb.my.id");
+assert.ok(nginxCfg.includes("cakrahenta.cat.wadiweb.my.id"), "Nginx config harus memuat subdomain klien Cakra Henta");
+
+const csvOut = buildMonitoringCsv(INITIAL_MONITORING);
+assert.ok(csvOut.includes("CH-001"), "CSV export harus memuat kode peserta Cakra Henta");
+
+const adminHtml = fs.readFileSync(new URL("./admin/index.html", import.meta.url), "utf8");
+const adminCss = fs.readFileSync(new URL("./admin/admin.css", import.meta.url), "utf8");
+assert.ok(adminHtml.includes("admin.cat.wadiweb.my.id"), "Admin HTML harus menampilkan domain admin.cat.wadiweb.my.id");
+assert.ok(adminHtml.includes("mobile-bottom-nav"), "Admin HTML harus memiliki bottom nav untuk kenyamanan mobile");
+assert.ok(adminCss.includes("overflow-x: clip"), "Admin CSS harus mencegah horizontal overflow");
+assert.ok(adminCss.includes(".mobile-bottom-nav"), "Admin CSS harus mengatur navigasi mobile");
 
 console.log("ALL TESTS PASSED");

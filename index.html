@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wadiweb CAT — Sistem Simulasi CAT Serbaguna (TNI, Polri, Kedinasan & Akademik)</title>
-  <meta name="description" content="Layanan jasa aplikasi CAT (Computer Assisted Test) serbaguna untuk bimbel TNI, Polri, Sekolah Kedinasan (IPDN, STAN, STIS), CPNS, dan akademik sekolah di cat.wadiweb.my.id." />
-  
+  <title>Wadiweb CAT — Sistem Simulasi CAT Profesional (TNI, Polri, Kedinasan &amp; Akademik)</title>
+  <meta name="description" content="Layanan jasa aplikasi CAT (Computer Assisted Test) profesional untuk bimbel TNI, Polri, Sekolah Kedinasan (IPDN, STAN, STIS), CPNS, dan akademik sekolah di cat.wadiweb.my.id." />
+
   <!-- FAVICON RESMI & APP ICON -->
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="apple-touch-icon" href="./assets/favicon.svg" />
@@ -13,19 +13,20 @@
   <!-- OPEN GRAPH / SOSIAL MEDIA SHARING -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://cat.wadiweb.my.id/" />
-  <meta property="og:title" content="Wadiweb CAT — Sistem Simulasi CAT TNI, Polri, Kedinasan & Akademik" />
-  <meta property="og:description" content="Platform simulasi CAT serbaguna untuk bimbel: timer real-time, modul SKD (TWK, TIU, TKP), TPA, Akademik & Psikologi, autosave, dan rekap skor otomatis." />
+  <meta property="og:title" content="Wadiweb CAT — Platform Simulasi CAT TNI, Polri, Kedinasan &amp; Akademik" />
+  <meta property="og:description" content="Platform simulasi CAT profesional dengan kelas Kere Hore (VPS Lite), Profesional (Cloud Cirrus), dan Exclusive (VPS Turbo), anti-cheat berlapis, dan rekap skor instan." />
   <meta property="og:image" content="https://cat.wadiweb.my.id/assets/wadiweb-brand-identity.jpg" />
-  <meta property="og:image:alt" content="Wadiweb CAT Platform Simulasi Bimbel TNI Polri Kedinasan & Akademik" />
+  <meta property="og:image:alt" content="Wadiweb CAT Platform Simulasi Bimbel TNI Polri Kedinasan &amp; Akademik" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://cat.wadiweb.my.id/assets/wadiweb-brand-identity.jpg" />
 
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <header class="navbar">
+  <!-- STICKY EXECUTIVE NAVBAR -->
+  <header class="navbar" id="main-navbar">
     <div class="container nav-inner">
-      <a href="#" class="brand" aria-label="Beranda Wadiweb CAT">
+      <a href="#beranda" class="brand" data-nav-page="beranda" aria-label="Beranda Wadiweb CAT">
         <img
           src="./assets/logo-wadiweb.svg"
           alt="Logo Resmi Wadiweb CAT"
@@ -39,503 +40,713 @@
           <small class="brand-domain-sub">cat.wadiweb.my.id</small>
         </div>
       </a>
-      <nav class="nav-links" aria-label="Navigasi Utama">
-        <a href="#keunggulan">Keunggulan</a>
-        <a href="#demo-cat">Demo CAT</a>
-        <a href="#paket-harga">Paket Harga</a>
-        <a href="#faq">FAQ</a>
-        <a href="#pesan" class="btn btn-sm btn-primary">Pesan Sekarang</a>
+
+      <button
+        type="button"
+        id="nav-mobile-toggle"
+        class="nav-mobile-toggle"
+        aria-expanded="false"
+        aria-controls="main-nav-links"
+        aria-label="Buka Menu Navigasi"
+      >
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+      </button>
+
+      <nav class="nav-links" id="main-nav-links" aria-label="Navigasi Utama">
+        <a href="#beranda" class="nav-item active" data-nav-page="beranda" aria-current="page">Beranda</a>
+        <a href="#keunggulan" class="nav-item" data-nav-page="keunggulan">Keunggulan</a>
+        <a href="./#demo-cat" class="nav-item" data-nav-page="demo-cat" target="_blank" rel="noopener">Demo CAT ↗</a>
+        <a href="#paket-harga" class="nav-item" data-nav-page="paket-harga">Paket Harga</a>
+        <a href="#faq" class="nav-item" data-nav-page="faq">FAQ</a>
+        <a href="#pesan" class="btn btn-sm btn-primary nav-cta" data-nav-page="pesan">Pesan Sekarang</a>
       </nav>
     </div>
   </header>
+  <div id="nav-backdrop" class="nav-backdrop hidden" aria-hidden="true"></div>
 
-  <main>
-    <!-- HERO SECTION -->
-    <section class="hero">
-      <div class="container hero-grid">
-        <div class="hero-content">
-          <div class="pill">Solusi Resmi dari <strong>wadiweb.my.id</strong></div>
-          <h1>Sistem Simulasi CAT Serbaguna — TNI, Polri, Kedinasan &amp; Akademik</h1>
-          <p class="hero-lead">
-            Tingkatkan kelulusan siswa bimbel Anda dengan simulasi ujian berbasis komputer yang akurat.
-            Mendukung seleksi <strong>TNI (Akmil/Bintara), Polri, Sekolah Kedinasan (IPDN/STAN/STIS), CPNS</strong>, hingga tryout sekolah &amp; SNBT lengkap dengan timer presisi dan rekap nilai instan.
-          </p>
-          <div class="hero-actions">
-            <a href="#demo-cat" class="btn btn-primary" id="btn-hero-demo">Coba Demo CAT Gratis</a>
-            <a href="#paket-harga" class="btn btn-outline">Lihat Paket Harga</a>
+  <main id="page-container" class="page-container">
+    <!-- =========================================================
+         HALAMAN 1: BERANDA (#beranda)
+         ========================================================= -->
+    <section id="page-beranda" class="page-view active" data-page="beranda" aria-label="Halaman Beranda">
+      <div class="hero">
+        <div class="container hero-grid">
+          <div class="hero-content">
+            <div class="pill">Solusi Resmi dari <strong>wadiweb.my.id</strong> • Server Jakarta</div>
+            <h1>Platform Simulasi CAT Profesional — TNI, Polri, Kedinasan &amp; Akademik</h1>
+            <p class="hero-lead">
+              Bantu siswa bimbel Anda siap menghadapi ujian berbasis komputer dengan sistem berstandar resmi.
+              Mendukung <strong>TNI (Akmil/Bintara), Polri, Sekolah Kedinasan (IPDN/STAN/STIS), CPNS</strong>, hingga tryout sekolah &amp; SNBT dengan anti-cheat terpadu dan rekap nilai instan.
+            </p>
+            <div class="hero-actions">
+              <a href="./#demo-cat" class="btn btn-primary btn-lg" data-nav-page="demo-cat" target="_blank" rel="noopener" id="btn-hero-demo">Coba Demo CAT (Tab Baru) ↗</a>
+              <a href="#paket-harga" class="btn btn-outline-light btn-lg" data-nav-page="paket-harga">Lihat 3 Kelas Paket</a>
+            </div>
+            <ul class="hero-highlights">
+              <li>✓ Stabil hingga 600 peserta aktif serentak</li>
+              <li>✓ Support penuh PC, Laptop, Tablet &amp; HP</li>
+              <li>✓ Custom logo &amp; domain bimbel sendiri</li>
+            </ul>
           </div>
-          <ul class="hero-highlights">
-            <li>✓ Cocok untuk semua jenis ujian & bimbel</li>
-            <li>✓ Support HP, Tablet & Laptop</li>
-            <li>✓ Custom logo & domain bimbel sendiri</li>
-          </ul>
+
+          <div class="hero-card" aria-label="Ringkasan Modul Tes Serbaguna">
+            <div class="hero-card-header">
+              <span class="status-dot"></span>
+              <span>Portal Siap Ujian — <strong>cat.wadiweb.my.id</strong></span>
+            </div>
+            <div class="module-list">
+              <div class="module-item">
+                <span class="module-tag">SKD / TWK</span>
+                <div>
+                  <strong>Wawasan Kebangsaan &amp; Bela Negara</strong>
+                  <p>Pancasila, UUD 1945, NKRI, sejarah kebangsaan &amp; ketatanegaraan.</p>
+                </div>
+              </div>
+              <div class="module-item">
+                <span class="module-tag">TIU / TPA</span>
+                <div>
+                  <strong>Intelegensia Umum &amp; Numerik</strong>
+                  <p>Hitungan cepat, deret angka, silogisme, analogi &amp; logika kuantitatif.</p>
+                </div>
+              </div>
+              <div class="module-item">
+                <span class="module-tag">PSIKOLOGI</span>
+                <div>
+                  <strong>Kecermatan &amp; Karakteristik Pribadi</strong>
+                  <p>Ketahanan kerja, kecermatan angka/huruf, tes psikologi &amp; TKP bobot 1–5.</p>
+                </div>
+              </div>
+            </div>
+            <div class="hero-card-footer">
+              <div>
+                <small>All-in Server + CAT mulai dari</small>
+                <strong class="price-highlight">Rp 299.000 <span class="price-unit">/ bulan</span></strong>
+              </div>
+              <a href="./#demo-cat" class="btn btn-sm btn-accent" data-nav-page="demo-cat" target="_blank" rel="noopener">Uji Coba ↗</a>
+            </div>
+          </div>
         </div>
+      </div>
 
-        <div class="hero-card" aria-label="Ringkasan Modul Tes Serbaguna">
-          <div class="hero-card-header">
-            <span class="status-dot"></span>
-            <span>Simulasi Siap Ujian — <strong>cat.wadiweb.my.id</strong></span>
+      <!-- TRUST & METRICS STRIP -->
+      <div class="metrics-strip">
+        <div class="container metrics-grid">
+          <div class="metric-item">
+            <strong>3 Kelas Server</strong>
+            <span>Kere Hore • Profesional • Exclusive</span>
           </div>
-          <div class="module-list">
-            <div class="module-item">
-              <span class="module-tag">SKD / TWK</span>
-              <div>
-                <strong>Wawasan Kebangsaan &amp; Bela Negara</strong>
-                <p>Pancasila, UUD 1945, NKRI, sejarah kebangsaan &amp; ketatanegaraan.</p>
-              </div>
-            </div>
-            <div class="module-item">
-              <span class="module-tag">TIU / TPA</span>
-              <div>
-                <strong>Intelegensia Umum &amp; Numerik</strong>
-                <p>Hitungan cepat, deret angka, silogisme, analogi &amp; logika kuantitatif.</p>
-              </div>
-            </div>
-            <div class="module-item">
-              <span class="module-tag">PSIKOLOGI</span>
-              <div>
-                <strong>Kecermatan &amp; Karakteristik Pribadi</strong>
-                <p>Ketahanan kerja, kecermatan angka/huruf, tes psikologi &amp; TKP.</p>
-              </div>
-            </div>
+          <div class="metric-item">
+            <strong>60 – 600 Aktif</strong>
+            <span>Kapasitas peserta online serentak</span>
           </div>
-          <div class="hero-card-footer">
-            <div>
-              <small>Mulai dari</small>
-              <strong class="price-highlight">Rp 299.000 <span class="price-unit">/ bulan (all-in)</span></strong>
-            </div>
-            <a href="#demo-cat" class="btn btn-sm btn-accent">Uji Coba Sekarang</a>
+          <div class="metric-item">
+            <strong>Jakarta NVMe</strong>
+            <span>Datacenter ID low-latency (&lt;30 ms)</span>
+          </div>
+          <div class="metric-item">
+            <strong>Anti-Cheat Aktif</strong>
+            <span>Tab-switch, blok copy &amp; autosave</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RINGKASAN 3 KELAS PAKET DI BERANDA -->
+      <div class="section bg-soft">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-eyebrow">Infrastruktur Fleksibel</span>
+            <h2>Tiga Kelas Paket Sesuai Skala Bimbel Anda</h2>
+            <p>Mulai dari kelas hemat untuk tes perdana 40–75 siswa hingga kelas enterprise untuk tryout akbar 600 siswa serentak.</p>
+          </div>
+          <div id="home-classes-grid" class="home-classes-grid"></div>
+        </div>
+      </div>
+
+      <!-- QUICK NAVIGATION CALLOUT -->
+      <div class="section">
+        <div class="container home-cta-strip">
+          <div>
+            <span class="section-eyebrow">Siap Uji Coba Hari Ini?</span>
+            <h3>Rasakan Langsung Simulator CAT atau Konsultasikan Kebutuhan Bimbel</h3>
+            <p>Coba ruang ujian tanpa perlu login, atau cek rekomendasi spek otomatis berdasarkan jumlah siswa aktif Anda.</p>
+          </div>
+          <div class="home-cta-actions">
+            <a href="#keunggulan" class="btn btn-outline" data-nav-page="keunggulan">Pelajari Keunggulan</a>
+            <a href="./#demo-cat" class="btn btn-primary" data-nav-page="demo-cat" target="_blank" rel="noopener">Buka Demo CAT ↗</a>
+            <a href="#pesan" class="btn btn-accent" data-nav-page="pesan">Pesan Sekarang →</a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- KEUNGGULAN SECTION -->
-    <section id="keunggulan" class="section bg-soft">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-eyebrow">Mengapa Wadiweb CAT?</span>
-          <h2>Platform Fleksibel untuk Segala Kebutuhan Bimbingan Belajar</h2>
-          <p>Satu platform terpadu untuk tryout TNI, Polri, Kedinasan, CPNS, maupun bimbingan akademik sekolah.</p>
+    <!-- =========================================================
+         HALAMAN 2: KEUNGGULAN (#keunggulan)
+         ========================================================= -->
+    <section id="page-keunggulan" class="page-view hidden" data-page="keunggulan" aria-label="Halaman Keunggulan">
+      <div class="page-hero-bar">
+        <div class="container">
+          <span class="pill">Arsitektur &amp; Keamanan Ujian</span>
+          <h1>Keunggulan Platform Wadiweb CAT</h1>
+          <p>Dirancang khusus untuk kebutuhan bimbingan belajar TNI, Polri, Sekolah Kedinasan, CPNS, dan ujian akademik sekolah di semua perangkat.</p>
         </div>
-        <div id="features-grid" class="features-grid"></div>
+      </div>
+
+      <div class="section bg-soft">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-eyebrow">Fitur Inti Platform</span>
+            <h2>Lengkap, Cepat &amp; Mudah Dioperasikan Admin Bimbel</h2>
+          </div>
+          <div id="features-grid" class="features-grid"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="container">
+          <div class="security-banner-strip" id="security-overview-banner-keunggulan">
+            <div class="security-strip-header">
+              <span class="security-pill"><span class="pulse-dot"></span> WADIWEB CAT SECURITY SHIELD</span>
+              <h4>Sistem Pengawasan Anti-Cheat Ruang Ujian</h4>
+            </div>
+            <div class="security-chips-grid">
+              <div class="security-chip-item">
+                <strong>Tab-Switch Proctoring</strong>
+                <span>Deteksi otomatis saat peserta membuka tab lain atau meminimalkan jendela ujian dengan catatan counter pelanggaran.</span>
+              </div>
+              <div class="security-chip-item">
+                <strong>Content Protection</strong>
+                <span>Pencegahan klik kanan, blok seleksi teks soal, dan blokir shortcut copy/paste &amp; inspect browser.</span>
+              </div>
+              <div class="security-chip-item">
+                <strong>Local Autosave &amp; Anti-Double Submit</strong>
+                <span>Jawaban tersimpan aman di peramban tiap klik dan terlindungi dari pengiriman ganda saat sinyal terganggu.</span>
+              </div>
+              <div class="security-chip-item">
+                <strong>Universal Responsive Safe</strong>
+                <span>Nyaman diakses dari HP 320px, smartphone standar, tablet, laptop, hingga monitor lab PC 1920px+.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-header" style="margin-top: 2.5rem;">
+            <span class="section-eyebrow">Alur Aktivasi</span>
+            <h2>Tiga Langkah Cepat Menuju Ujian Live</h2>
+          </div>
+          <div id="deployment-steps-grid" class="steps-grid"></div>
+
+          <div class="page-bottom-cta">
+            <a href="./#demo-cat" class="btn btn-primary btn-lg" data-nav-page="demo-cat" target="_blank" rel="noopener">Uji Langsung di Demo CAT ↗</a>
+            <a href="#paket-harga" class="btn btn-outline btn-lg" data-nav-page="paket-harga">Lihat Pilihan Paket Harga →</a>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- DEMO CAT INTERAKTIF SECTION -->
-    <section id="demo-cat" class="section">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-eyebrow">Simulasi Langsung Tanpa Login Ribet</span>
-          <h2>Demo Interaktif Sistem Ujian Wadiweb CAT</h2>
-          <p>Rasakan langsung kenyamanan ruang ujian: navigasi nomor soal, tandai ragu-ragu, hitung mundur timer, serta sistem proctoring keamanan berlapis.</p>
+    <!-- =========================================================
+         HALAMAN 3: DEMO CAT INTERAKTIF (#demo-cat)
+         ========================================================= -->
+    <section id="page-demo-cat" class="page-view hidden" data-page="demo-cat" aria-label="Halaman Demo CAT">
+      <div class="page-hero-bar">
+        <div class="container">
+          <span class="pill">Simulasi Langsung Tanpa Login</span>
+          <h1>Demo Interaktif Sistem Ujian Wadiweb CAT</h1>
+          <p>Uji pengalaman ruang ujian sesungguhnya: navigasi nomor soal, penanda ragu-ragu, countdown timer, anti-cheat proctoring, hingga rekap skor instan.</p>
         </div>
+      </div>
 
-        <!-- SECURITY & PROCTORING SHOWCASE STRIP -->
-        <div class="security-banner-strip" id="security-overview-banner">
-          <div class="security-strip-header">
-            <span class="security-pill"><span class="pulse-dot"></span> WADIWEB CAT SECURITY SHIELD</span>
-            <h4>Standar Keamanan Anti-Cheat Ruang Ujian</h4>
-          </div>
-          <div class="security-chips-grid">
-            <div class="security-chip-item">
-              <strong>Tab-Switch Proctoring</strong>
-              <span>Deteksi otomatis saat peserta membuka tab lain atau meminimalkan jendela ujian.</span>
+      <div class="section">
+        <div class="container">
+          <!-- SECURITY & PROCTORING SHOWCASE STRIP -->
+          <div class="security-banner-strip" id="security-overview-banner">
+            <div class="security-strip-header">
+              <span class="security-pill"><span class="pulse-dot"></span> WADIWEB CAT SECURITY SHIELD</span>
+              <h4>Standar Keamanan Anti-Cheat Ruang Ujian</h4>
             </div>
-            <div class="security-chip-item">
-              <strong>Content Protection</strong>
-              <span>Pencegahan klik kanan, blok seleksi teks soal, dan cegah shortcut copy/paste & inspect.</span>
-            </div>
-            <div class="security-chip-item">
-              <strong>Local Autosave & Anti-Double Submit</strong>
-              <span>Jawaban tersimpan aman di peramban dan proteksi submit ganda saat koneksi tidak stabil.</span>
-            </div>
-            <div class="security-chip-item">
-              <strong>Universal Responsive Safe</strong>
-              <span>Tampilan presisi dan ramah sentuhan di smartphone, tablet, laptop, maupun PC lab bimbel.</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="cat-shell" id="cat-app">
-          <!-- LAYAR MULAI DEMO -->
-          <div id="cat-screen-intro" class="cat-intro">
-            <div class="cat-intro-box">
-              <div class="cat-badge">SIMULASI AKUN DEMO INSTAN</div>
-              <h3>Tryout Mini Calon Siswa &amp; Taruna — Paket Tes Terpadu</h3>
-              <p>Anda akan masuk ke ruang ujian interaktif berstandar resmi. Jawaban tersimpan otomatis selama sesi berlangsung.</p>
-              
-              <div class="cat-meta-grid">
-                <div><span>Peserta Demo</span><strong id="demo-participant-label">PESERTA-DEMO-001 (Tamu Bimbel)</strong></div>
-                <div><span>Jumlah Soal</span><strong id="demo-total-q">8 Soal Pilihan Ganda</strong></div>
-                <div><span>Durasi Waktu</span><strong id="demo-duration-label">15 Menit</strong></div>
-                <div><span>Ambang Lulus</span><strong>Minimal Skor 65 / 100</strong></div>
+            <div class="security-chips-grid">
+              <div class="security-chip-item">
+                <strong>Tab-Switch Proctoring</strong>
+                <span>Deteksi otomatis saat peserta membuka tab lain atau meminimalkan jendela ujian.</span>
               </div>
-
-              <!-- NOTICE ANTI-CHEAT AKTIF -->
-              <div class="anti-cheat-notice-box">
-                <div class="anti-cheat-notice-header">
-                  <strong>Aturan &amp; Proteksi Integritas Ujian Aktif:</strong>
-                </div>
-                <ul class="anti-cheat-list">
-                  <li>Sistem mendeteksi perpindahan tab atau membuka jendela aplikasi lain secara otomatis.</li>
-                  <li>Fungsi klik kanan, salin teks soal (copy/paste), dan pintasan keyboard tertentu dinonaktifkan di ruang ujian.</li>
-                  <li>Catatan kepatuhan: Proteksi browser demo dirancang untuk simulasi terbuka. Paket instalasi bimbel mendukung mode pengawasan ketat, Safe Exam Browser (SEB), lock kuis, dan token acak.</li>
-                </ul>
+              <div class="security-chip-item">
+                <strong>Content Protection</strong>
+                <span>Pencegahan klik kanan, blok seleksi teks soal, dan cegah shortcut copy/paste &amp; inspect.</span>
               </div>
-
-              <div class="cat-intro-actions">
-                <label class="input-inline">
-                  <span>Nama Peserta / Bimbel / Sekolah Anda:</span>
-                  <input type="text" id="demo-name-input" placeholder="Contoh: Bimbel Taruna Nusantara / SMA Mandiri" maxlength="60" />
-                </label>
-                <button type="button" id="btn-start-cat" class="btn btn-primary btn-lg">Mulai Simulasi CAT Sekarang</button>
+              <div class="security-chip-item">
+                <strong>Local Autosave &amp; Anti-Double Submit</strong>
+                <span>Jawaban tersimpan aman di peramban dan proteksi submit ganda saat koneksi tidak stabil.</span>
+              </div>
+              <div class="security-chip-item">
+                <strong>Universal Responsive Safe</strong>
+                <span>Tampilan presisi dan ramah sentuhan di smartphone, tablet, laptop, maupun PC lab bimbel.</span>
               </div>
             </div>
           </div>
 
-          <!-- LAYAR PENGERJAAN SOAL -->
-          <div id="cat-screen-exam" class="cat-exam hidden">
-            <!-- VIOLATION WARNING BANNER -->
-            <div id="exam-violation-alert" class="exam-violation-alert hidden" role="alert" aria-live="assertive">
-              <span class="alert-icon">âš </span>
-              <div class="alert-text">
-                <strong>Peringatan Integritas Ujian:</strong> Anda terdeteksi berpindah tab / keluar dari jendela ujian! Pelanggaran dicatat dalam rekap pengawas (<span id="alert-violation-count">0</span>x).
-              </div>
-              <button type="button" id="btn-dismiss-alert" class="btn-dismiss-alert" aria-label="Tutup Peringatan">✕</button>
-            </div>
+          <div class="cat-shell" id="cat-app">
+            <!-- LAYAR MULAI DEMO -->
+            <div id="cat-screen-intro" class="cat-intro">
+              <div class="cat-intro-box">
+                <div class="cat-badge">SIMULASI AKUN DEMO INSTAN</div>
+                <h3>Tryout Mini Calon Siswa &amp; Taruna — Paket Tes Terpadu</h3>
+                <p>Anda akan masuk ke ruang ujian interaktif berstandar resmi. Jawaban tersimpan otomatis selama sesi berlangsung.</p>
 
-            <div class="cat-topbar">
-              <div class="cat-brand-identity">
-                <img src="./assets/logo-wadiweb-dark.svg" alt="Wadiweb CAT" class="cat-topbar-logo" />
-                <div class="cat-user-info">
-                  <strong>SIMULASI CAT RESMI — WADIWEB</strong>
-                  <span id="cat-active-user">Peserta: PESERTA-DEMO</span>
+                <div class="cat-meta-grid">
+                  <div><span>Peserta Demo</span><strong id="demo-participant-label">PESERTA-DEMO-001 (Tamu Bimbel)</strong></div>
+                  <div><span>Jumlah Soal</span><strong id="demo-total-q">8 Soal Pilihan Ganda</strong></div>
+                  <div><span>Durasi Waktu</span><strong id="demo-duration-label">15 Menit</strong></div>
+                  <div><span>Ambang Lulus</span><strong>Minimal Skor 65 / 100</strong></div>
                 </div>
-              </div>
 
-              <div class="cat-topbar-controls">
-                <div class="cat-security-indicator" id="cat-security-indicator" title="Sistem Keamanan & Deteksi Aktif">
-                  <span class="security-dot-live"></span>
-                  <span class="security-status-text">Proctoring Aktif</span>
-                  <span id="violation-count-badge" class="violation-count-badge">0 Tab-Switch</span>
-                </div>
-                <div class="cat-timer-box" aria-live="polite">
-                  <span>Sisa Waktu</span>
-                  <strong id="cat-timer">15:00</strong>
-                </div>
-              </div>
-            </div>
-
-            <div class="cat-workspace">
-              <div class="cat-question-panel">
-                <div class="cat-q-header">
-                  <div>
-                    <span class="cat-q-number" id="cat-q-number">Soal No. 1</span>
-                    <span class="cat-q-category" id="cat-q-category">Kategori</span>
+                <!-- NOTICE ANTI-CHEAT AKTIF -->
+                <div class="anti-cheat-notice-box">
+                  <div class="anti-cheat-notice-header">
+                    <strong>Mode Ketat (Web Strict Mode) Aktif di Ruang Ujian:</strong>
                   </div>
-                  <button type="button" id="btn-reset-answer" class="btn-link">Kosongkan Jawaban</button>
+                  <ul class="anti-cheat-list">
+                    <li><strong>Auto-Fullscreen:</strong> Layar otomatis masuk mode layar penuh saat tombol mulai diklik.</li>
+                    <li><strong>Kunci Layar Instan:</strong> Keluar fullscreen (<code>Esc</code>), pindah tab, atau minimize langsung mengunci &amp; memburamkan soal (timer tetap berjalan).</li>
+                    <li><strong>Auto-Submit Paksa (3x Pelanggaran):</strong> Mencapai 3x pelanggaran akan mengakhiri &amp; mengumpulkan ujian otomatis.</li>
+                    <li><strong>Proteksi Konten &amp; Opsi Hard-Lock:</strong> Klik kanan, copy/paste, print, dan DevTools diblokir. Paket instalasi bimbel mendukung <strong>Safe Exam Browser (SEB)</strong> &amp; <strong>Exambro Android</strong> untuk kunci OS 100%.</li>
+                  </ul>
                 </div>
 
-                <div class="cat-q-body" id="cat-exam-selectable-zone">
-                  <p id="cat-q-text" class="cat-q-text"></p>
-                  <div id="cat-options-list" class="cat-options" role="radiogroup" aria-label="Pilihan Jawaban"></div>
-                </div>
-
-                <div class="cat-q-footer">
-                  <button type="button" id="btn-prev-q" class="btn btn-outline">← Sebelumnya</button>
-                  <label class="doubt-toggle">
-                    <input type="checkbox" id="chk-doubt" />
-                    <span>Ragu-ragu</span>
+                <div class="cat-intro-actions">
+                  <label class="input-inline">
+                    <span>Nama Peserta / Bimbel / Sekolah Anda:</span>
+                    <input type="text" id="demo-name-input" placeholder="Contoh: Bimbel Taruna Nusantara / SMA Mandiri" maxlength="60" />
                   </label>
-                  <button type="button" id="btn-next-q" class="btn btn-primary">Selanjutnya →</button>
+                  <button type="button" id="btn-start-cat" class="btn btn-primary btn-lg">Mulai Simulasi CAT Sekarang</button>
                 </div>
               </div>
+            </div>
 
-              <aside class="cat-sidebar" aria-label="Navigasi Nomor Soal">
-                <div class="cat-sidebar-header">
-                  <strong>Navigasi Nomor Soal</strong>
-                  <div class="cat-legend">
-                    <span><i class="dot dot-answered"></i> Dijawab</span>
-                    <span><i class="dot dot-doubt"></i> Ragu</span>
-                    <span><i class="dot dot-empty"></i> Kosong</span>
+            <!-- LAYAR PENGERJAAN SOAL -->
+            <div id="cat-screen-exam" class="cat-exam hidden">
+              <!-- MODAL KONFIRMASI KUMPULKAN UJIAN (CUSTOM IN-DOM, AMAN DI FULLSCREEN) -->
+              <div id="exam-submit-modal" class="exam-submit-modal hidden" role="dialog" aria-modal="true" aria-labelledby="submit-modal-title">
+                <div class="exam-submit-card">
+                  <span class="submit-icon-badge" aria-hidden="true">📋</span>
+                  <h3 id="submit-modal-title">Konfirmasi Kumpulkan Ujian</h3>
+                  <p id="submit-modal-desc">Pastikan seluruh jawaban Anda sudah diperiksa sebelum mengakhiri simulasi.</p>
+                  <div class="submit-summary-pills">
+                    <div class="submit-pill ok"><span>Dijawab</span><strong id="submit-count-answered">0</strong></div>
+                    <div class="submit-pill warn"><span>Ragu-ragu</span><strong id="submit-count-doubt">0</strong></div>
+                    <div class="submit-pill muted"><span>Kosong</span><strong id="submit-count-empty">0</strong></div>
+                  </div>
+                  <div class="submit-modal-actions">
+                    <button type="button" id="btn-cancel-submit" class="btn btn-outline btn-lg">Periksa Lagi</button>
+                    <button type="button" id="btn-confirm-submit" class="btn btn-danger btn-lg">Ya, Kumpulkan Ujian</button>
                   </div>
                 </div>
-                <div id="cat-nav-grid" class="cat-nav-grid"></div>
-                <div class="cat-progress-summary" id="cat-progress-summary">Terjawab: 0 / 8</div>
-                <button type="button" id="btn-finish-cat" class="btn btn-danger btn-block">Selesai & Kumpulkan Ujian</button>
-              </aside>
+              </div>
+
+              <!-- STRICT MODE LOCK OVERLAY (FREEZE SOAL SAAT KELUAR FULLSCREEN / PINDAH TAB) -->
+              <div id="exam-lock-overlay" class="exam-lock-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lock-overlay-title">
+                <div class="exam-lock-card">
+                  <span class="lock-icon-badge" aria-hidden="true">🔒</span>
+                  <span class="lock-severity-pill" id="lock-violation-pill">PELANGGARAN 1 / 3</span>
+                  <h3 id="lock-overlay-title">Ruang Ujian Terkunci Sementara</h3>
+                  <p id="lock-overlay-reason">
+                    Sistem mendeteksi Anda keluar dari mode layar penuh atau berpindah tab/jendela ujian.
+                  </p>
+                  <div class="lock-timer-strip">
+                    <span>Timer Ujian Tetap Berjalan:</span>
+                    <strong id="lock-overlay-timer">15:00</strong>
+                  </div>
+                  <p class="lock-warning-note">
+                    Soal disembunyikan demi integritas ujian. Mencapai <strong>3x pelanggaran</strong> akan mengakhiri &amp; mengumpulkan ujian secara otomatis.
+                  </p>
+                  <button type="button" id="btn-resume-fullscreen" class="btn btn-primary btn-lg btn-block">
+                    Kembali ke Fullscreen &amp; Lanjutkan Ujian
+                  </button>
+                </div>
+              </div>
+
+              <!-- VIOLATION WARNING BANNER -->
+              <div id="exam-violation-alert" class="exam-violation-alert hidden" role="alert" aria-live="assertive">
+                <span class="alert-icon" aria-hidden="true">⚠</span>
+                <div class="alert-text">
+                  <strong>Peringatan Integritas Ujian:</strong> Terdeteksi keluar fullscreen / pindah tab (<span id="alert-violation-count">0</span>/3). Pelanggaran ke-3 otomatis mengakhiri ujian!
+                </div>
+                <button type="button" id="btn-dismiss-alert" class="btn-dismiss-alert" aria-label="Tutup Peringatan">✕</button>
+              </div>
+
+              <div class="cat-topbar">
+                <div class="cat-brand-identity">
+                  <img src="./assets/logo-wadiweb-dark.svg" alt="Wadiweb CAT" class="cat-topbar-logo" />
+                  <div class="cat-user-info">
+                    <strong>SIMULASI CAT RESMI — WADIWEB</strong>
+                    <span id="cat-active-user">Peserta: PESERTA-DEMO</span>
+                  </div>
+                </div>
+
+                <div class="cat-topbar-controls">
+                  <div class="cat-security-indicator" id="cat-security-indicator" title="Web Strict Mode: Auto-Fullscreen &amp; Batas 3x Pelanggaran">
+                    <span class="security-dot-live"></span>
+                    <span class="security-status-text">Strict Lock</span>
+                    <span id="violation-count-badge" class="violation-count-badge">0 / 3 Pelanggaran</span>
+                  </div>
+                  <div class="cat-timer-box" aria-live="polite">
+                    <span>Sisa Waktu</span>
+                    <strong id="cat-timer">15:00</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="cat-workspace">
+                <div class="cat-question-panel">
+                  <div class="cat-q-header">
+                    <div>
+                      <span class="cat-q-number" id="cat-q-number">Soal No. 1</span>
+                      <span class="cat-q-category" id="cat-q-category">Kategori</span>
+                    </div>
+                    <button type="button" id="btn-reset-answer" class="btn-link">Kosongkan Jawaban</button>
+                  </div>
+
+                  <div class="cat-q-body" id="cat-exam-selectable-zone">
+                    <p id="cat-q-text" class="cat-q-text"></p>
+                    <div id="cat-options-list" class="cat-options" role="radiogroup" aria-label="Pilihan Jawaban"></div>
+                  </div>
+
+                  <div class="cat-q-footer">
+                    <button type="button" id="btn-prev-q" class="btn btn-outline">← Sebelumnya</button>
+                    <label class="doubt-toggle">
+                      <input type="checkbox" id="chk-doubt" />
+                      <span>Ragu-ragu</span>
+                    </label>
+                    <button type="button" id="btn-next-q" class="btn btn-primary">Selanjutnya →</button>
+                  </div>
+                </div>
+
+                <aside class="cat-sidebar" aria-label="Navigasi Nomor Soal">
+                  <div class="cat-sidebar-header">
+                    <strong>Navigasi Nomor Soal</strong>
+                    <div class="cat-legend">
+                      <span><i class="dot dot-answered"></i> Dijawab</span>
+                      <span><i class="dot dot-doubt"></i> Ragu</span>
+                      <span><i class="dot dot-empty"></i> Kosong</span>
+                    </div>
+                  </div>
+                  <div id="cat-nav-grid" class="cat-nav-grid"></div>
+                  <div class="cat-progress-summary" id="cat-progress-summary">Terjawab: 0 / 8</div>
+                  <button type="button" id="btn-finish-cat" class="btn btn-danger btn-block">Selesai &amp; Kumpulkan Ujian</button>
+                </aside>
+              </div>
+            </div>
+
+            <!-- LAYAR HASIL & PEMBAHASAN -->
+            <div id="cat-screen-result" class="cat-result hidden">
+              <div class="result-summary-card">
+                <div class="result-header">
+                  <div>
+                    <span class="cat-badge">HASIL SIMULASI INSTAN</span>
+                    <h3 id="result-title">Hasil Ujian Simulasi CAT Terpadu</h3>
+                    <p id="result-subtitle"></p>
+                  </div>
+                  <div class="score-circle" id="result-score-box">
+                    <small>SKOR AKHIR</small>
+                    <strong id="result-score-value">0</strong>
+                    <span id="result-pass-badge" class="pass-badge">LULUS</span>
+                  </div>
+                </div>
+
+                <div class="result-stats-grid">
+                  <div class="stat-box"><span>Total Soal</span><strong id="stat-total">0</strong></div>
+                  <div class="stat-box"><span>Jawaban Benar</span><strong id="stat-correct" class="text-success">0</strong></div>
+                  <div class="stat-box"><span>Jawaban Salah</span><strong id="stat-wrong" class="text-danger">0</strong></div>
+                  <div class="stat-box"><span>Tidak Dijawab</span><strong id="stat-empty">0</strong></div>
+                  <div class="stat-box"><span>Pindah Tab</span><strong id="stat-violations" class="text-warning">0 kali</strong></div>
+                </div>
+
+                <div class="result-cta-banner">
+                  <div>
+                    <strong>Suka dengan kecepatan &amp; keamanan sistem CAT ini?</strong>
+                    <p>Pilih kelas Kere Hore, Profesional, atau Exclusive mulai Rp 299.000/bln (all-in server Jakarta + aplikasi CAT).</p>
+                  </div>
+                  <div class="result-cta-buttons">
+                    <button type="button" id="btn-retry-cat" class="btn btn-outline">Ulangi Simulasi</button>
+                    <a href="#paket-harga" class="btn btn-primary" data-nav-page="paket-harga">Pilih Paket Bimbel</a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="review-section">
+                <h4>Pembahasan &amp; Kunci Jawaban Simulasi</h4>
+                <div id="result-review-list" class="review-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 4: PAKET HARGA (#paket-harga)
+         ========================================================= -->
+    <section id="page-paket-harga" class="page-view hidden" data-page="paket-harga" aria-label="Halaman Paket Harga">
+      <div class="page-hero-bar">
+        <div class="container">
+          <span class="pill">All-in Cloud Server Jakarta + Lisensi CAT + Setup</span>
+          <h1>Paket Harga Wadiweb CAT</h1>
+          <p>Pilih kelas infrastruktur (<strong>Kere Hore</strong>, <strong>Profesional</strong>, atau <strong>Exclusive</strong>), tentukan spek server sesuai batas peserta aktif bersamaan, lalu pilih tenor paling hemat.</p>
+        </div>
+      </div>
+
+      <div class="section bg-soft">
+        <div class="container">
+          <!-- STEP 1: SELECTOR 3 KELAS PAKET -->
+          <div class="pricing-step-label">
+            <span class="step-num">1</span>
+            <span>Pilih Kelas Layanan &amp; Infrastruktur Server</span>
+          </div>
+          <div id="class-tab-switcher" class="class-tab-switcher" role="tablist" aria-label="Pilih Kelas Paket"></div>
+
+          <!-- STEP 2: SELECTOR SPEK SERVER (2GB / 4GB / 8GB) -->
+          <div class="pricing-step-label">
+            <span class="step-num">2</span>
+            <span>Pilih Spek Server &amp; Batas Peserta Online / Aktif</span>
+          </div>
+          <div id="spec-tab-switcher" class="spec-tab-switcher" role="tablist" aria-label="Pilih Spesifikasi Server"></div>
+
+          <!-- RINGKASAN KELAS + SPEK AKTIF -->
+          <div class="tier-summary-card" id="tier-summary-card">
+            <div class="tier-summary-main">
+              <div>
+                <div class="tier-badges-inline">
+                  <span class="pill pill-navy" id="tier-class-badge">Paket Profesional</span>
+                  <span class="infra-badge" id="tier-infra-badge">Cloud Hosting Cirrus</span>
+                </div>
+                <h3 id="tier-name-label">Cirrus 4 GB RAM — 3 Core CPU | 4 GB RAM | 80 GB Cloud NVMe</h3>
+                <p id="tier-limit-label">Kapasitas aman: <strong>Maks. 150 peserta aktif bersamaan</strong> tanpa lag.</p>
+              </div>
+              <div class="tier-summary-note">
+                <span>Semua harga sudah all-in:</span>
+                <strong id="tier-allin-note">Cloud Server Jakarta + Lisensi CAT + Setup</strong>
+              </div>
             </div>
           </div>
 
-          <!-- LAYAR HASIL & PEMBAHASAN -->
-          <div id="cat-screen-result" class="cat-result hidden">
-            <div class="result-summary-card">
-              <div class="result-header">
+          <!-- STEP 3: GRID KARTU TENOR (1 BLN, 3 BLN, 6 BLN, 1 THN) -->
+          <div class="pricing-step-label">
+            <span class="step-num">3</span>
+            <span>Pilih Tenor Berlangganan (Makin Lama, Makin Hemat)</span>
+          </div>
+          <div id="pricing-grid" class="pricing-grid"></div>
+
+          <!-- TABEL MATRIKS LENGKAP 3 KELAS x 3 SPEK -->
+          <div class="server-specs-wrap">
+            <div class="server-specs-head">
+              <h3>Matriks Lengkap Semua Kelas, Spek &amp; Maks. Peserta Aktif</h3>
+              <p>Bandingkan kapasitas peserta online serentak dan harga per tenor dari Kere Hore, Profesional (Populer), hingga Exclusive. Geser ke samping pada layar HP.</p>
+            </div>
+            <div class="specs-table-scroll">
+              <table class="specs-table" id="full-pricing-matrix">
+                <thead>
+                  <tr>
+                    <th>Kelas &amp; Infrastruktur</th>
+                    <th>Spek Server</th>
+                    <th>Maks. Peserta Aktif</th>
+                    <th>1 Bulan</th>
+                    <th>3 Bulan</th>
+                    <th>6 Bulan</th>
+                    <th>1 Tahun</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="matrix-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 5: FAQ (#faq)
+         ========================================================= -->
+    <section id="page-faq" class="page-view hidden" data-page="faq" aria-label="Halaman FAQ">
+      <div class="page-hero-bar">
+        <div class="container">
+          <span class="pill">Pusat Bantuan &amp; Informasi Teknis</span>
+          <h1>Pertanyaan yang Sering Diajukan (FAQ)</h1>
+          <p>Jawaban lengkap seputar perbedaan kelas server, batas peserta aktif bersamaan, teknis upload bank soal, hingga kecepatan aktivasi.</p>
+        </div>
+      </div>
+
+      <div class="section bg-soft">
+        <div class="container">
+          <div id="faq-list" class="faq-list"></div>
+
+          <div class="page-bottom-cta">
+            <a href="#paket-harga" class="btn btn-outline btn-lg" data-nav-page="paket-harga">Lihat Paket Harga</a>
+            <a href="#pesan" class="btn btn-primary btn-lg" data-nav-page="pesan">Konsultasi &amp; Pesan Sekarang →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 6: PESAN SEKARANG (#pesan)
+         ========================================================= -->
+    <section id="page-pesan" class="page-view hidden" data-page="pesan" aria-label="Halaman Pemesanan">
+      <div class="section bg-dark order-page-section">
+        <div class="container order-grid">
+          <div class="order-info">
+            <div class="order-brand-header">
+              <img
+                src="./assets/logo-wadiweb-dark.svg"
+                alt="Logo Wadiweb Dark Mode"
+                class="order-logo-dark"
+                width="150"
+                height="42"
+                loading="lazy"
+              />
+              <span class="pill pill-light">Aktivasi Cepat di cat.wadiweb.my.id</span>
+            </div>
+            <h1>Pesan &amp; Aktivasi Platform CAT Bimbel Anda</h1>
+            <p>
+              Tersedia kelas <strong>Kere Hore (Cloud VPS Lite)</strong>, <strong>Profesional (Cloud Hosting Cirrus)</strong>, dan <strong>Exclusive (Cloud VPS Turbo)</strong> untuk program TNI, Polri, Sekolah Kedinasan, CPNS, maupun ujian sekolah.
+            </p>
+            <div class="contact-card">
+              <div><strong>Website Resmi:</strong> wadiweb.my.id</div>
+              <div><strong>Portal Aplikasi CAT:</strong> cat.wadiweb.my.id</div>
+              <div><strong>Datacenter:</strong> Jakarta, Indonesia (SSD NVMe Low-Latency)</div>
+              <div><strong>Layanan:</strong> Setup Instan, Upload Bank Soal &amp; Branding Bimbel</div>
+              <div class="contact-address-block">
+                <strong>Alamat Kantor Wadiweb:</strong>
+                <span>
+                  Kesatrian Amji Attak Korps Brimob Polri<br />
+                  Jalan Seruni III No D.2, Pasir Gn. Sel., Kec. Cimanggis,<br />
+                  Kota Depok, Jawa Barat 16451
+                </span>
+              </div>
+            </div>
+
+            <div class="office-map-card" aria-label="Peta Lokasi Kantor Wadiweb">
+              <div class="office-map-header">
                 <div>
-                  <span class="cat-badge">HASIL SIMULASI INSTAN</span>
-                  <h3 id="result-title">Hasil Ujian Simulasi CAT Terpadu</h3>
-                  <p id="result-subtitle"></p>
+                  <strong>Lokasi Resmi Wadiweb</strong>
+                  <small>Cimanggis, Kota Depok, Jawa Barat 16451</small>
                 </div>
-                <div class="score-circle" id="result-score-box">
-                  <small>SKOR AKHIR</small>
-                  <strong id="result-score-value">0</strong>
-                  <span id="result-pass-badge" class="pass-badge">LULUS</span>
-                </div>
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query=Kesatrian+Amji+Attak+Korps+Brimob+Polri+Jalan+Seruni+III+No+D.2+Pasir+Gunung+Selatan+Cimanggis+Depok+16451"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn-map-open"
+                >
+                  Buka Google Maps ↗
+                </a>
               </div>
-
-              <div class="result-stats-grid">
-                <div class="stat-box"><span>Total Soal</span><strong id="stat-total">0</strong></div>
-                <div class="stat-box"><span>Jawaban Benar</span><strong id="stat-correct" class="text-success">0</strong></div>
-                <div class="stat-box"><span>Jawaban Salah</span><strong id="stat-wrong" class="text-danger">0</strong></div>
-                <div class="stat-box"><span>Tidak Dijawab</span><strong id="stat-empty">0</strong></div>
-                <div class="stat-box"><span>Pindah Tab</span><strong id="stat-violations" class="text-warning">0 kali</strong></div>
-              </div>
-
-              <div class="result-cta-banner">
-                <div>
-                  <strong>Suka dengan kecepatan &amp; keamanan sistem CAT ini?</strong>
-                  <p>Pasang platform mandiri berlogo bimbel Anda sendiri mulai Rp 299.000 (Cloud VPS NVMe all-in).</p>
-                </div>
-                <div class="result-cta-buttons">
-                  <button type="button" id="btn-retry-cat" class="btn btn-outline">Ulangi Simulasi</button>
-                  <a href="#paket-harga" class="btn btn-primary">Pilih Paket Bimbel</a>
-                </div>
-              </div>
-            </div>
-
-            <div class="review-section">
-              <h4>Pembahasan & Kunci Jawaban Simulasi</h4>
-              <div id="result-review-list" class="review-list"></div>
+              <iframe
+                title="Google Maps Lokasi Wadiweb — Kesatrian Amji Attak Korps Brimob Polri, Depok"
+                class="office-map-frame"
+                src="https://maps.google.com/maps?q=Kesatrian%20Amji%20Attak%20Korps%20Brimob%20Polri%2C%20Jalan%20Seruni%20III%20No%20D.2%2C%20Pasir%20Gunung%20Selatan%2C%20Cimanggis%2C%20Depok%2016451&t=&z=16&ie=UTF8&iwloc=&output=embed"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen
+              ></iframe>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- PAKET HARGA SECTION -->
-    <section id="paket-harga" class="section bg-soft">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-eyebrow">Harga Jual All-in &amp; Hemat Durasi</span>
-          <h2>Pilihan Spek Server &amp; Paket Durasi Wadiweb CAT</h2>
-          <p>
-            Harga jual sudah mencakup <strong>Cloud VPS NVMe + Lisensi Sistem CAT + Setup &amp; Pemeliharaan</strong>.
-            Pilih spesifikasi server sesuai batas peserta aktif bersamaan (concurrency), lalu pilih durasi untuk penghematan maksimal.
-          </p>
-        </div>
-
-        <!-- TABS / SELECTOR SPEK SERVER -->
-        <div class="spec-tab-switcher" role="tablist" aria-label="Pilih Spesifikasi Server">
-          <button type="button" class="spec-tab-btn" data-tier="spec-2gb" role="tab" aria-selected="false">
-            <span class="tab-title">2 GB RAM</span>
-            <span class="tab-subtitle">2 Core • 30GB NVMe</span>
-            <span class="tab-limit">Maks. 75 Aktif</span>
-          </button>
-          <button type="button" class="spec-tab-btn active" data-tier="spec-4gb" role="tab" aria-selected="true">
-            <span class="tab-badge">Paling Populer</span>
-            <span class="tab-title">4 GB RAM</span>
-            <span class="tab-subtitle">3 Core • 60GB NVMe</span>
-            <span class="tab-limit">Maks. 200 Aktif</span>
-          </button>
-          <button type="button" class="spec-tab-btn" data-tier="spec-8gb" role="tab" aria-selected="false">
-            <span class="tab-title">8 GB RAM</span>
-            <span class="tab-subtitle">4 Core • 100GB NVMe</span>
-            <span class="tab-limit">Maks. 500 Aktif</span>
-          </button>
-        </div>
-
-        <!-- INFO ACTIVE TIER -->
-        <div class="tier-summary-card" id="tier-summary-card">
-          <div class="tier-summary-main">
-            <div>
-              <span class="pill pill-navy" id="tier-badge-label">Paling Populer Bimbel</span>
-              <h3 id="tier-name-label">Spek 4 GB RAM | 3 Core CPU | 60 GB NVMe</h3>
-              <p id="tier-limit-label">Limit daya tampung: <strong>Maks. 200 peserta aktif bersamaan</strong> tanpa lag.</p>
+          <form id="order-form" class="order-form" novalidate>
+            <h3>Formulir Pemesanan &amp; Konsultasi Paket</h3>
+            <div class="form-group">
+              <label for="order-participants">Estimasi Peserta Aktif Bersamaan (Siswa)</label>
+              <input type="number" id="order-participants" placeholder="Contoh: 40 atau 150" min="1" max="10000" required />
+              <div id="order-auto-recommend" class="order-auto-recommend hidden"></div>
             </div>
-            <div class="tier-summary-note">
-              <span>Semua paket all-in:</span>
-              <strong>Cloud VPS NVMe + Lisensi CAT + Setup</strong>
+            <div class="form-group">
+              <label for="order-package">Paket Pilihan (Kelas • Spek • Tenor)</label>
+              <select id="order-package" required></select>
             </div>
-          </div>
+            <div class="form-group">
+              <label for="order-name">Nama Anda / Lembaga / Sekolah</label>
+              <input type="text" id="order-name" placeholder="Contoh: Budi — Bimbel Taruna Mandiri" required maxlength="80" />
+            </div>
+            <div class="form-group">
+              <label for="order-notes">Kebutuhan Khusus / Jadwal Ujian</label>
+              <textarea id="order-notes" rows="3" placeholder="Contoh: Tes 40 siswa hari ini / tryout gabungan Kedinasan &amp; Polri, butuh custom logo"></textarea>
+            </div>
+            <div id="order-summary-preview" class="order-summary-preview"></div>
+            <button type="submit" class="btn btn-accent btn-block btn-lg">Kirim Pesanan via WhatsApp →</button>
+          </form>
         </div>
-
-        <!-- GRID KARTU DURASI (1 BLN, 3 BLN, 6 BLN, 1 THN) -->
-        <div id="pricing-grid" class="pricing-grid"></div>
-
-        <!-- TABEL RINGKASAN SPESIFIKASI DAN LIMIT PESERTA -->
-        <div class="server-specs-wrap">
-          <div class="server-specs-head">
-            <h3>Tabel Perbandingan Spek Server &amp; Limit Peserta Aktif</h3>
-            <p>Pilih spesifikasi server yang tepat sesuai jumlah siswa yang mengerjakan ujian pada jam yang sama.</p>
-          </div>
-          <div class="specs-table-scroll">
-            <table class="specs-table">
-              <thead>
-                <tr>
-                  <th>Spesifikasi Server</th>
-                  <th>Core CPU</th>
-                  <th>RAM</th>
-                  <th>Storage NVMe</th>
-                  <th>Limit Peserta Bersamaan</th>
-                  <th>Mulai Dari (1 Bulan)</th>
-                  <th>Pilihan 1 Tahun (Super Hemat)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Spek 2 GB RAM</strong></td>
-                  <td>2 Core</td>
-                  <td>2 GB</td>
-                  <td>30 GB NVMe</td>
-                  <td><span class="spec-tag">Maks. 75 Aktif</span></td>
-                  <td><strong>Rp 299.000</strong> <small class="text-strike">Rp 350.000</small></td>
-                  <td><strong>Rp 2.299.000</strong> <small class="savings-text">(Hemat Rp 1,28jt)</small></td>
-                </tr>
-                <tr>
-                  <td><strong>Spek 4 GB RAM</strong> <span class="badge-mini">Populer</span></td>
-                  <td>3 Core</td>
-                  <td>4 GB</td>
-                  <td>60 GB NVMe</td>
-                  <td><span class="spec-tag popular">Maks. 200 Aktif</span></td>
-                  <td><strong>Rp 549.000</strong> <small class="text-strike">Rp 650.000</small></td>
-                  <td><strong>Rp 4.799.000</strong> <small class="savings-text">(Hemat Rp 1,78jt)</small></td>
-                </tr>
-                <tr>
-                  <td><strong>Spek 8 GB RAM</strong></td>
-                  <td>4 Core</td>
-                  <td>8 GB</td>
-                  <td>100 GB NVMe</td>
-                  <td><span class="spec-tag">Maks. 500 Aktif</span></td>
-                  <td><strong>Rp 1.099.000</strong> <small class="text-strike">Rp 1.299.000</small></td>
-                  <td><strong>Rp 9.899.000</strong> <small class="savings-text">(Hemat Rp 3,28jt)</small></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="comparison-table-wrap" aria-label="Tabel Fitur Sistem CAT">
-          <table class="comparison-table">
-            <thead>
-              <tr>
-                <th>Fitur Layanan CAT</th>
-                <th>Spek 2 GB (Maks. 75)</th>
-                <th>Spek 4 GB (Maks. 200)</th>
-                <th>Spek 8 GB (Maks. 500)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Kapasitas Peserta Live</strong></td>
-                <td>Hingga 75 siswa serentak</td>
-                <td>Hingga 200 siswa serentak</td>
-                <td>Hingga 500 siswa serentak</td>
-              </tr>
-              <tr>
-                <td><strong>Materi Soal Ujian</strong></td>
-                <td>SKD, TPA, Psikologi, Akademik</td>
-                <td>Semua Modul + Kustom Bobot</td>
-                <td>Semua Modul + Kustom Bobot</td>
-              </tr>
-              <tr>
-                <td><strong>Branding Logo &amp; Nama Bimbel</strong></td>
-                <td>✓ Termasuk di portal ujian</td>
-                <td>✓ Termasuk di portal ujian</td>
-                <td>✓ White-Label Domain Sendiri</td>
-              </tr>
-              <tr>
-                <td><strong>Laporan Hasil &amp; Analitik</strong></td>
-                <td>Export Excel/CSV</td>
-                <td>Export Excel &amp; Grafik Nilai</td>
-                <td>Export Excel, Grafik &amp; Rapor PDF</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- FAQ SECTION -->
-    <section id="faq" class="section">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-eyebrow">Tanya Jawab</span>
-          <h2>Pertanyaan yang Sering Diajukan Pemilik Bimbel</h2>
-        </div>
-        <div id="faq-list" class="faq-list"></div>
-      </div>
-    </section>
-
-    <!-- FORM PEMESANAN / KONSULTASI WHATSAPP -->
-    <section id="pesan" class="section bg-dark">
-      <div class="container order-grid">
-        <div class="order-info">
-          <div class="order-brand-header">
-            <img
-              src="./assets/logo-wadiweb-dark.svg"
-              alt="Logo Wadiweb Dark Mode"
-              class="order-logo-dark"
-              width="150"
-              height="42"
-              loading="lazy"
-            />
-            <span class="pill pill-light">Aktivasi Cepat di cat.wadiweb.my.id</span>
-          </div>
-          <h2>Siap Mengadakan Tryout &amp; Ujian CAT untuk Siswa Bimbel Anda?</h2>
-          <p>
-            Tersedia untuk program <strong>TNI, Polri, Sekolah Kedinasan, CPNS, maupun bimbingan akademik sekolah</strong>. Isi formulir singkat di samping untuk terhubung langsung ke WhatsApp Admin Wadiweb dan aktivasi ruang ujian Anda.
-          </p>
-          <div class="contact-card">
-            <div><strong>Website Resmi:</strong> wadiweb.my.id</div>
-            <div><strong>Portal Aplikasi CAT:</strong> cat.wadiweb.my.id</div>
-            <div><strong>Layanan:</strong> Setup Instan, Upload Bank Soal, &amp; Branding Bimbel / Sekolah</div>
-          </div>
-        </div>
-
-        <form id="order-form" class="order-form" novalidate>
-          <h3>Formulir Pemesanan &amp; Konsultasi Paket</h3>
-          <div class="form-group">
-            <label for="order-package">Paket Pilihan</label>
-            <select id="order-package" required></select>
-          </div>
-          <div class="form-group">
-            <label for="order-name">Nama Anda / Lembaga / Sekolah</label>
-            <input type="text" id="order-name" placeholder="Contoh: Budi — Bimbel Taruna Mandiri / SMA 1 Prestasi" required maxlength="80" />
-          </div>
-          <div class="form-group">
-            <label for="order-participants">Estimasi Jumlah Peserta</label>
-            <input type="number" id="order-participants" placeholder="Contoh: 75" min="1" max="10000" required />
-          </div>
-          <div class="form-group">
-            <label for="order-notes">Kebutuhan Khusus / Program (TNI/Polri/Kedinasan/Sekolah)</label>
-            <textarea id="order-notes" rows="3" placeholder="Contoh: Tryout gabungan Kedinasan & Polri, ingin custom logo & jadwal Sabtu depan"></textarea>
-          </div>
-          <div id="order-summary-preview" class="order-summary-preview"></div>
-          <button type="submit" class="btn btn-accent btn-block btn-lg">Kirim Pesanan via WhatsApp →</button>
-        </form>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <div class="container footer-inner">
-      <div class="footer-brand-col">
-        <img
-          src="./assets/logo-wadiweb-dark.svg"
-          alt="Logo Wadiweb CAT Footer"
-          class="footer-logo-img"
-          width="135"
-          height="38"
-          loading="lazy"
-        />
-        <p>Layanan Sistem Simulasi Computer Assisted Test (CAT) Serbaguna untuk Bimbel TNI, Polri, Sekolah Kedinasan &amp; Akademik (<a href="https://cat.wadiweb.my.id">cat.wadiweb.my.id</a> — Bagian dari <a href="https://wadiweb.my.id" target="_blank" rel="noopener">wadiweb.my.id</a>).</p>
+    <div class="container">
+      <div class="footer-grid">
+        <!-- KOLOM 1: BRAND & INFO -->
+        <div class="footer-brand-col">
+          <img
+            src="./assets/logo-wadiweb-dark.svg"
+            alt="Logo Wadiweb CAT Footer"
+            class="footer-logo-img"
+            width="135"
+            height="38"
+            loading="lazy"
+          />
+          <p>
+            Layanan Sistem Simulasi Computer Assisted Test (CAT) Serbaguna untuk Bimbel TNI, Polri, Sekolah Kedinasan &amp; Akademik (<a href="https://cat.wadiweb.my.id">cat.wadiweb.my.id</a> — Bagian dari <a href="https://wadiweb.my.id" target="_blank" rel="noopener">wadiweb.my.id</a>).
+          </p>
+          <div class="footer-address-card">
+            <span class="footer-section-title">Kantor Operasional</span>
+            <strong>Kesatrian Amji Attak Korps Brimob Polri</strong>
+            <span>Jalan Seruni III No D.2, Pasir Gn. Sel., Kec. Cimanggis, Kota Depok, Jawa Barat 16451</span>
+          </div>
+        </div>
+
+        <!-- KOLOM 2: NAVIGASI HALAMAN -->
+        <div class="footer-nav-col">
+          <span class="footer-section-title">Navigasi</span>
+          <div class="footer-links">
+            <a href="#beranda" data-nav-page="beranda">Beranda</a>
+            <a href="#keunggulan" data-nav-page="keunggulan">Keunggulan</a>
+            <a href="./#demo-cat" data-nav-page="demo-cat" target="_blank" rel="noopener">Demo CAT ↗</a>
+            <a href="#paket-harga" data-nav-page="paket-harga">Paket Harga</a>
+            <a href="#faq" data-nav-page="faq">FAQ</a>
+            <a href="#pesan" data-nav-page="pesan">Pesan Sekarang</a>
+          </div>
+        </div>
+
+        <!-- KOLOM 3: PREVIEW GOOGLE MAPS INTERAKTIF -->
+        <div class="footer-map-col">
+          <div class="footer-map-card" aria-label="Preview Peta Lokasi Wadiweb">
+            <div class="footer-map-frame-wrap">
+              <iframe
+                title="Preview Google Maps Wadiweb — Kesatrian Amji Attak Korps Brimob Polri, Depok"
+                class="footer-map-iframe"
+                src="https://maps.google.com/maps?q=Kesatrian%20Amji%20Attak%20Korps%20Brimob%20Polri%2C%20Jalan%20Seruni%20III%20No%20D.2%2C%20Pasir%20Gunung%20Selatan%2C%20Cimanggis%2C%20Depok%2016451&t=&z=16&ie=UTF8&iwloc=&output=embed"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen
+              ></iframe>
+            </div>
+            <div class="footer-map-card-foot">
+              <div class="footer-map-meta">
+                <strong>Wadiweb — Cimanggis, Depok</strong>
+                <small>Jl. Seruni III No D.2 • Kode Pos 16451</small>
+              </div>
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Kesatrian+Amji+Attak+Korps+Brimob+Polri+Jalan+Seruni+III+No+D.2+Pasir+Gunung+Selatan+Cimanggis+Depok+16451"
+                target="_blank"
+                rel="noopener"
+                class="btn-footer-maps"
+              >
+                Buka Rute Maps ↗
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="footer-links">
-        <a href="#demo-cat">Demo CAT</a>
-        <a href="#paket-harga">Paket Harga</a>
-        <a href="#faq">FAQ</a>
-        <a href="#pesan">Hubungi Kami</a>
+
+      <div class="footer-bottom-bar">
+        <span>© 2026 Wadiweb CAT • Bagian resmi dari <a href="https://wadiweb.my.id" target="_blank" rel="noopener">wadiweb.my.id</a></span>
+        <span>Server Datacenter Jakarta, Indonesia</span>
       </div>
     </div>
   </footer>
@@ -563,7 +774,7 @@
       </span>
       <span class="chat-toggle-info">
         <strong class="chat-toggle-name">Derema</strong>
-        <span class="chat-toggle-desc">Konsultan CAT Polri</span>
+        <span class="chat-toggle-desc">Konsultan Wadiweb CAT</span>
       </span>
       <span class="chat-notif-badge" id="chat-notif-badge">1</span>
     </button>
@@ -592,11 +803,11 @@
               <strong>Derema</strong>
               <span class="chat-b2b-pill">Official Consultant</span>
             </div>
-            <span class="chat-status-text">Online • Siap Bantu Bimbel Polri</span>
+            <span class="chat-status-text">Online • Siap Bantu Bimbel &amp; Sekolah</span>
           </div>
         </div>
         <div class="chat-header-controls">
-          <button type="button" id="chat-reset-btn" class="chat-icon-btn" title="Bersihkan & Mulai Ulang Obrolan" aria-label="Reset Chat">
+          <button type="button" id="chat-reset-btn" class="chat-icon-btn" title="Bersihkan &amp; Mulai Ulang Obrolan" aria-label="Reset Chat">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
               <path d="M3 3v5h5"/>
@@ -645,7 +856,7 @@
         <input
           type="text"
           id="chat-input"
-          placeholder="Tanya Derema: harga, fitur, atau nama bimbel..."
+          placeholder="Tanya Derema: kere hore, profesional, exclusive..."
           maxlength="160"
           aria-label="Ketik pesan untuk Derema"
         />

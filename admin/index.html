@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wadiweb CAT Admin — Panel Master Multi-Klien (admin.cat.wadiweb.my.id)</title>
+  <meta name="description" content="Master Admin Panel default theme khusus layanan jasa CAT cat.wadiweb.my.id untuk pengelolaan klien bimbel, subdomain, jadwal ujian, bank soal, dan monitoring anti-cheat." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="./admin.css" />
+</head>
+<body>
+  <div class="admin-app" id="admin-app">
+    <!-- SIDEBAR NAVIGASI (PC/LAPTOP FIXED + MOBILE DRAWER) -->
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Menu Panel Admin">
+      <div class="sidebar-brand">
+        <a href="#dashboard" class="sidebar-brand-link" data-view="dashboard">
+          <img
+            src="../assets/logo-wadiweb-dark.svg"
+            alt="Wadiweb CAT"
+            class="sidebar-logo"
+            width="124"
+            height="34"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
+          />
+          <span class="sidebar-logo-fallback hidden">WADIWEB</span>
+          <div class="sidebar-brand-meta">
+            <span class="admin-env-badge">BASE MODE</span>
+            <small>admin.cat.wadiweb.my.id</small>
+          </div>
+        </a>
+        <button type="button" id="btn-close-sidebar" class="sidebar-close-btn" aria-label="Tutup Menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Navigasi Modul Admin">
+        <span class="nav-group-label">Utama</span>
+        <button type="button" class="side-link active" data-view="dashboard">
+          <span class="side-icon" aria-hidden="true">📊</span>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="side-link" data-view="clients">
+          <span class="side-icon" aria-hidden="true">🏢</span>
+          <span>Klien Bimbel</span>
+          <span class="side-pill" id="nav-client-count">1</span>
+        </button>
+        <button type="button" class="side-link" data-view="exams">
+          <span class="side-icon" aria-hidden="true">🗓️</span>
+          <span>Jadwal &amp; Token CAT</span>
+        </button>
+        <button type="button" class="side-link" data-view="questions">
+          <span class="side-icon" aria-hidden="true">📝</span>
+          <span>Bank Soal</span>
+        </button>
+        <button type="button" class="side-link" data-view="monitoring">
+          <span class="side-icon" aria-hidden="true">🛡️</span>
+          <span>Monitor Anti-Cheat</span>
+        </button>
+
+        <span class="nav-group-label">Sistem &amp; Default Theme</span>
+        <button type="button" class="side-link" data-view="theme">
+          <span class="side-icon" aria-hidden="true">🎨</span>
+          <span>Tema Default CAT</span>
+        </button>
+        <button type="button" class="side-link" data-view="infrastructure">
+          <span class="side-icon" aria-hidden="true">🌐</span>
+          <span>Server &amp; Subdomain</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="server-mini-status">
+          <span class="live-dot"></span>
+          <div>
+            <strong>VPS Jakarta 02</strong>
+            <small>202.155.14.193 • Online</small>
+          </div>
+        </div>
+        <a href="../index.html" target="_blank" rel="noopener" class="btn-sidebar-portal">
+          Buka Portal Publik ↗
+        </a>
+      </div>
+    </aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+    <!-- MAIN CONTENT SHELL -->
+    <div class="admin-main-shell">
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button type="button" id="btn-open-sidebar" class="topbar-menu-btn" aria-label="Buka Navigasi">
+            <span></span><span></span><span></span>
+          </button>
+          <div class="topbar-title-wrap">
+            <h1 id="topbar-page-title">Dashboard Base Mode CAT</h1>
+            <small id="topbar-page-subtitle">Default Basic Template Multi-Klien — admin.cat.wadiweb.my.id</small>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-topbar-add-client">
+            + Klien Baru
+          </button>
+          <div class="admin-profile-chip" title="Super Admin Wadiweb CAT">
+            <span class="admin-avatar">W</span>
+            <div class="admin-profile-text">
+              <strong>Admin Wadiweb</strong>
+              <small>Super Admin</small>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="admin-content" id="admin-content">
+        <!-- =====================================================
+             VIEW 1: DASHBOARD OVERVIEW
+             ===================================================== -->
+        <section class="admin-view active" data-view-panel="dashboard">
+          <div class="kpi-grid" id="dashboard-kpi-grid"></div>
+
+          <div class="dashboard-split-grid">
+            <!-- ACTIVE TENANT SPOTLIGHT -->
+            <article class="panel-card">
+              <div class="panel-card-head">
+                <div>
+                  <span class="panel-eyebrow">Klien Aktif Saat Ini</span>
+                  <h2>Daftar Tenant Bimbel Terdaftar</h2>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" data-view="clients">Kelola Semua →</button>
+              </div>
+              <div id="dashboard-clients-list" class="tenant-spotlight-list"></div>
+            </article>
+
+            <!-- SERVER & CAPACITY HEALTH -->
+            <article class="panel-card">
+              <div class="panel-card-head">
+                <div>
+                  <span class="panel-eyebrow">Infrastruktur VPS</span>
+                  <h2>Kapasitas Server Jakarta 02</h2>
+                </div>
+                <span class="status-badge online">Running</span>
+              </div>
+              <div class="server-spec-box">
+                <div class="spec-row"><span>Paket VPS</span><strong>Cloud VPS Lite 2GB</strong></div>
+                <div class="spec-row"><span>IPv4 Publik</span><code>202.155.14.193</code></div>
+                <div class="spec-row"><span>Sistem Operasi</span><strong>Ubuntu 26.04 LTS</strong></div>
+                <div class="spec-row"><span>Resource</span><strong>2 Core • 2 GB RAM • 30 GB NVMe</strong></div>
+                <div class="spec-row"><span>DNS Provider</span><strong>Cloudflare (wadiweb.my.id)</strong></div>
+              </div>
+              <div class="capacity-meter-wrap">
+                <div class="capacity-meter-head">
+                  <span>Beban Peserta Aktif Terdaftar</span>
+                  <strong id="capacity-meter-label">40 / 75 Peserta (53%)</strong>
+                </div>
+                <div class="capacity-bar">
+                  <div class="capacity-bar-fill" id="capacity-bar-fill" style="width: 53%;"></div>
+                </div>
+                <small class="capacity-hint">Masih tersedia headroom aman untuk 1 klien tambahan atau lonjakan peserta.</small>
+              </div>
+              <div class="quick-actions-row">
+                <button type="button" class="btn btn-primary btn-sm" data-view="infrastructure">Salin DNS &amp; Nginx</button>
+                <button type="button" class="btn btn-outline btn-sm" data-view="exams">Lihat Token Ujian</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- =====================================================
+             VIEW 2: MANAJEMEN KLIEN BIMBEL (MULTI-TENANT)
+             ===================================================== -->
+        <section class="admin-view hidden" data-view-panel="clients">
+          <article class="panel-card">
+            <div class="panel-card-head wrap">
+              <div>
+                <span class="panel-eyebrow">Multi-Tenant Provisioning</span>
+                <h2>Manajemen Klien &amp; Subdomain CAT</h2>
+              </div>
+              <div class="toolbar-controls">
+                <input type="search" id="client-search-input" class="input-control" placeholder="Cari bimbel / subdomain..." aria-label="Cari klien" />
+                <button type="button" class="btn btn-primary" id="btn-open-client-modal">+ Tambah Klien</button>
+              </div>
+            </div>
+
+            <!-- TABLE DESKTOP + CARDS MOBILE -->
+            <div class="table-scroll">
+              <table class="data-table" id="clients-table">
+                <thead>
+                  <tr>
+                    <th>Nama Bimbel &amp; Program</th>
+                    <th>Subdomain Portal</th>
+                    <th>Paket &amp; Kapasitas</th>
+                    <th>Masa Aktif</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="clients-table-body"></tbody>
+              </table>
+            </div>
+            <div id="clients-mobile-cards" class="mobile-cards-list"></div>
+          </article>
+        </section>
+
+        <!-- =====================================================
+             VIEW 3: JADWAL & TOKEN UJIAN CAT
+             ===================================================== -->
+        <section class="admin-view hidden" data-view-panel="exams">
+          <article class="panel-card">
+            <div class="panel-card-head wrap">
+              <div>
+                <span class="panel-eyebrow">Ruang Ujian &amp; Akses Token</span>
+                <h2>Jadwal Sesi CAT Klien</h2>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-open-exam-modal">+ Buat Sesi Ujian</button>
+            </div>
+            <div id="exams-cards-grid" class="exams-grid"></div>
+          </article>
+        </section>
+
+        <!-- =====================================================
+             VIEW 4: BANK SOAL
+             ===================================================== -->
+        <section class="admin-view hidden" data-view-panel="questions">
+          <article class="panel-card">
+            <div class="panel-card-head wrap">
+              <div>
+                <span class="panel-eyebrow">Kurikulum &amp; Materi Tes</span>
+                <h2>Bank Soal Klien</h2>
+              </div>
+              <div class="toolbar-controls">
+                <select id="question-client-filter" class="input-control" aria-label="Filter klien bank soal"></select>
+                <button type="button" class="btn btn-primary" id="btn-open-question-modal">+ Tambah Soal</button>
+              </div>
+            </div>
+            <div id="questions-list" class="questions-list"></div>
+          </article>
+        </section>
+
+        <!-- =====================================================
+             VIEW 5: MONITORING & ANTI-CHEAT LIVE
+             ===================================================== -->
+        <section class="admin-view hidden" data-view-panel="monitoring">
+          <article class="panel-card">
+            <div class="panel-card-head wrap">
+              <div>
+                <span class="panel-eyebrow">Web Strict Mode Telemetry</span>
+                <h2>Monitoring Peserta &amp; Log Pelanggaran Anti-Cheat</h2>
+              </div>
+              <div class="toolbar-controls">
+                <button type="button" class="btn btn-outline btn-sm" id="btn-export-csv">⬇ Export CSV Rekap</button>
+                <a href="../index.html#demo-cat" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Uji Ruang CAT ↗</a>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Kode &amp; Peserta</th>
+                    <th>Perangkat</th>
+                    <th>Progress</th>
+                    <th>Pelanggaran (Maks. 3)</th>
+                    <th>Status</th>
+                    <th>Skor</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="monitoring-table-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- =====================================================
+             VIEW 6: TEMA DEFAULT CAT (BRANDING MASTER)
+             ===================================================== -->
+        <section class="admin-view hidden" data-view-panel="theme">
+          <div class="theme-layout-grid">
+            <article class="panel-card">
+              <div class="panel-card-head">
+                <div>
+                  <span class="panel-eyebrow">Wadiweb Default Theme</span>
+                  <h2>Pengaturan Tema &amp; Keamanan Standar</h2>
+                </div>
+              </div>
+              <form id="theme-settings-form" class="admin-form">
+                <div class="form-group">
+                  <label for="theme-brand-name">Nama Brand Utama</label>
+                  <input type="text" id="theme-brand-name" class="input-control" maxlength="50" />
+                </div>
+                <div class="form-row-3">
+                  <div class="form-group">
+                    <label for="theme-primary-color">Warna Utama</label>
+                    <input type="color" id="theme-primary-color" class="color-input" />
+                  </div>
+                  <div class="form-group">
+                    <label for="theme-navy-color">Warna Sidebar/Navy</label>
+                    <input type="color" id="theme-navy-color" class="color-input" />
+                  </div>
+                  <div class="form-group">
+                    <label for="theme-accent-color">Warna Aksen</label>
+                    <input type="color" id="theme-accent-color" class="color-input" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="toggle-check">
+                    <input type="checkbox" id="theme-strict-default" />
+                    <span>Aktifkan <strong>Web Strict Mode</strong> (Auto-Fullscreen + Lock Overlay) sebagai standar klien baru</span>
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label for="theme-max-violations">Batas Pelanggaran Auto-Submit Paksa</label>
+                  <select id="theme-max-violations" class="input-control">
+                    <option value="2">2x Pelanggaran (Ekstra Ketat)</option>
+                    <option value="3">3x Pelanggaran (Standar Wadiweb)</option>
+                    <option value="5">5x Pelanggaran (Toleran)</option>
+                  </select>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Simpan Tema Default</button>
+                  <button type="button" id="btn-reset-theme" class="btn btn-outline">Reset Default Wadiweb</button>
+                </div>
+              </form>
+            </article>
+
+            <article class="panel-card">
+              <div class="panel-card-head">
+                <div>
+                  <span class="panel-eyebrow">Live Preview</span>
+                  <h2>Pratinjau Tema Portal Ujian Klien</h2>
+                </div>
+              </div>
+              <div class="theme-preview-box" id="theme-preview-box">
+                <div class="preview-topbar" id="preview-topbar">
+                  <strong id="preview-brand-label">Wadiweb CAT</strong>
+                  <span class="preview-badge" id="preview-strict-badge">Strict Mode • 3x Lock</span>
+                </div>
+                <div class="preview-body">
+                  <p class="preview-q-title">Soal No. 1 — Simulasi Portal Bimbel Cakra Henta</p>
+                  <div class="preview-opt active" id="preview-opt-active">A. Jawaban terpilih sesuai tema aktif</div>
+                  <div class="preview-opt">B. Opsi jawaban standar antarmuka CAT</div>
+                  <div class="preview-footer">
+                    <span class="preview-btn-accent" id="preview-btn-accent">Ragu-ragu</span>
+                    <span class="preview-btn-primary" id="preview-btn-primary">Selanjutnya →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- =====================================================
+             VIEW 7: SERVER, SUBDOMAIN & DEPLOYMENT CONFIG
+             ===================================================== -->
+        <section class="admin-view hidden" data-view-panel="infrastructure">
+          <article class="panel-card">
+            <div class="panel-card-head wrap">
+              <div>
+                <span class="panel-eyebrow">DNS Cloudflare (wadiweb.my.id)</span>
+                <h2>Daftar Record DNS Subdomain yang Perlu Dipasang</h2>
+              </div>
+              <span class="status-badge online">IP VPS: 202.155.14.193</span>
+            </div>
+            <p class="panel-desc">
+              Domain <code>wadiweb.my.id</code> menggunakan nameserver Cloudflare (<code>aida.ns.cloudflare.com</code> &amp; <code>shane.ns.cloudflare.com</code>). Tambahkan A Record berikut di Cloudflare DNS agar subdomain panel admin dan klien aktif:
+            </p>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tipe</th>
+                    <th>Name (Subdomain)</th>
+                    <th>Target IPv4</th>
+                    <th>Proxy Status</th>
+                    <th>Fungsi</th>
+                  </tr>
+                </thead>
+                <tbody id="dns-records-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel-card" style="margin-top: 1.25rem;">
+            <div class="panel-card-head wrap">
+              <div>
+                <span class="panel-eyebrow">Otomatisasi Server Ubuntu 26.04</span>
+                <h2>Konfigurasi Nginx &amp; SSL Certbot (Siap Tempel)</h2>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-copy-nginx">Salin Config Nginx</button>
+            </div>
+            <pre class="code-block" id="nginx-config-output"></pre>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR (<= 767px) -->
+    <nav class="mobile-bottom-nav" aria-label="Navigasi Cepat Mobile">
+      <button type="button" class="mob-nav-btn active" data-view="dashboard">
+        <span aria-hidden="true">📊</span>
+        <small>Home</small>
+      </button>
+      <button type="button" class="mob-nav-btn" data-view="clients">
+        <span aria-hidden="true">🏢</span>
+        <small>Klien</small>
+      </button>
+      <button type="button" class="mob-nav-btn" data-view="exams">
+        <span aria-hidden="true">🗓️</span>
+        <small>Ujian</small>
+      </button>
+      <button type="button" class="mob-nav-btn" data-view="monitoring">
+        <span aria-hidden="true">🛡️</span>
+        <small>Monitor</small>
+      </button>
+      <button type="button" class="mob-nav-btn" data-view="infrastructure">
+        <span aria-hidden="true">🌐</span>
+        <small>DNS</small>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: TAMBAH / EDIT KLIEN BIMBEL -->
+  <div id="client-modal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="client-modal-title">
+    <div class="admin-modal-card">
+      <div class="modal-head">
+        <h3 id="client-modal-title">Tambah Klien Bimbel Baru</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="client-modal" aria-label="Tutup">✕</button>
+      </div>
+      <form id="client-form" class="admin-form">
+        <input type="hidden" id="client-id" />
+        <div class="form-group">
+          <label for="client-name">Nama Bimbel / Lembaga</label>
+          <input type="text" id="client-name" class="input-control" placeholder="Contoh: Bimbel Cakra Henta" required maxlength="60" />
+        </div>
+        <div class="form-group">
+          <label for="client-subdomain">Subdomain Portal Klien</label>
+          <input type="text" id="client-subdomain" class="input-control" placeholder="cakrahenta.cat.wadiweb.my.id" required />
+          <small class="field-hint">Otomatis dibuat dari nama bimbel, bisa diubah manual.</small>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="client-pic">Nama PIC / Pemilik</label>
+            <input type="text" id="client-pic" class="input-control" placeholder="Nama penanggung jawab" required />
+          </div>
+          <div class="form-group">
+            <label for="client-wa">Nomor WhatsApp</label>
+            <input type="text" id="client-wa" class="input-control" placeholder="628..." />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="client-program">Program Ujian</label>
+          <input type="text" id="client-program" class="input-control" placeholder="TNI / Polri / Kedinasan / CPNS / Akademik" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="client-package">Paket Infrastruktur</label>
+            <select id="client-package" class="input-control"></select>
+          </div>
+          <div class="form-group">
+            <label for="client-participants">Target Peserta Aktif</label>
+            <input type="number" id="client-participants" class="input-control" min="1" max="600" value="40" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="client-tenor">Tenor</label>
+            <select id="client-tenor" class="input-control">
+              <option value="Trial">Trial (Gratis Uji Coba)</option>
+              <option value="1 Bulan">1 Bulan</option>
+              <option value="3 Bulan">3 Bulan</option>
+              <option value="6 Bulan">6 Bulan</option>
+              <option value="1 Tahun">1 Tahun</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="client-status">Status Layanan</label>
+            <select id="client-status" class="input-control">
+              <option value="Trial">Trial</option>
+              <option value="Aktif">Aktif (Berbayar)</option>
+              <option value="Nonaktif">Nonaktif</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" data-close-modal="client-modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Klien</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BUAT SESI UJIAN BARU -->
+  <div id="exam-modal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="exam-modal-title">
+    <div class="admin-modal-card">
+      <div class="modal-head">
+        <h3 id="exam-modal-title">Buat Sesi &amp; Token Ujian Baru</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="exam-modal" aria-label="Tutup">✕</button>
+      </div>
+      <form id="exam-form" class="admin-form">
+        <div class="form-group">
+          <label for="exam-client">Pilih Klien Bimbel</label>
+          <select id="exam-client" class="input-control" required></select>
+        </div>
+        <div class="form-group">
+          <label for="exam-title">Judul Sesi Tryout / Ujian</label>
+          <input type="text" id="exam-title" class="input-control" placeholder="Contoh: Tryout SKD Gelombang 2" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="exam-duration">Durasi (Menit)</label>
+            <input type="number" id="exam-duration" class="input-control" min="10" max="240" value="90" required />
+          </div>
+          <div class="form-group">
+            <label for="exam-target">Target Peserta</label>
+            <input type="number" id="exam-target" class="input-control" min="1" max="600" value="40" required />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" data-close-modal="exam-modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Buat Sesi &amp; Generate Token</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH SOAL -->
+  <div id="question-modal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="question-modal-title">
+    <div class="admin-modal-card">
+      <div class="modal-head">
+        <h3 id="question-modal-title">Tambah Soal ke Bank Soal</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="question-modal" aria-label="Tutup">✕</button>
+      </div>
+      <form id="question-form" class="admin-form">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="q-client">Milik Klien</label>
+            <select id="q-client" class="input-control" required></select>
+          </div>
+          <div class="form-group">
+            <label for="q-category">Kategori Tes</label>
+            <select id="q-category" class="input-control">
+              <option value="TWK">TWK</option>
+              <option value="TIU">TIU</option>
+              <option value="TKP">TKP</option>
+              <option value="Psikologi">Psikologi</option>
+              <option value="Akademik">Akademik</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="q-text">Teks Pertanyaan</label>
+          <textarea id="q-text" class="input-control" rows="3" placeholder="Tulis naskah soal di sini..." required></textarea>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label for="q-opt-0">Opsi A</label><input type="text" id="q-opt-0" class="input-control" required /></div>
+          <div class="form-group"><label for="q-opt-1">Opsi B</label><input type="text" id="q-opt-1" class="input-control" required /></div>
+          <div class="form-group"><label for="q-opt-2">Opsi C</label><input type="text" id="q-opt-2" class="input-control" required /></div>
+          <div class="form-group"><label for="q-opt-3">Opsi D</label><input type="text" id="q-opt-3" class="input-control" required /></div>
+        </div>
+        <div class="form-group">
+          <label for="q-answer">Kunci Jawaban</label>
+          <select id="q-answer" class="input-control">
+            <option value="0">A</option>
+            <option value="1">B</option>
+            <option value="2">C</option>
+            <option value="3">D</option>
+          </select>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" data-close-modal="question-modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Soal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="admin-toast" class="admin-toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>

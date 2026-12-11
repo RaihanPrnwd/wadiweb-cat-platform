@@ -4,31 +4,71 @@ export const BRAND_CONFIG = {
   name: "Wadiweb CAT",
   parentDomain: "wadiweb.my.id",
   targetDomain: "cat.wadiweb.my.id",
-  whatsappNumber: "6285133383215", // Nomor WA resmi Admin Wadiweb CAT
+  whatsappNumber: "6285133383215",
   tagline: "Platform Simulasi CAT Serbaguna untuk Bimbel TNI, Polri, Sekolah Kedinasan & Akademik Umum",
-  demoDurationMinutes: 15
+  demoDurationMinutes: 15,
+  maxExamViolations: 3,
+  officeAddress: {
+    place: "Kesatrian Amji Attak Korps Brimob Polri",
+    street: "Jalan Seruni III No D.2",
+    region: "Pasir Gn. Sel., Kec. Cimanggis, Kota Depok, Jawa Barat",
+    postalCode: "16451",
+    full: "Kesatrian Amji Attak Korps Brimob Polri, Jalan Seruni III No D.2, Pasir Gn. Sel., Kec. Cimanggis, Kota Depok, Jawa Barat 16451"
+  },
+  googleMapsUrl:
+    "https://www.google.com/maps/search/?api=1&query=Kesatrian+Amji+Attak+Korps+Brimob+Polri+Jalan+Seruni+III+No+D.2+Pasir+Gunung+Selatan+Cimanggis+Depok+16451",
+  googleMapsEmbedUrl:
+    "https://maps.google.com/maps?q=Kesatrian%20Amji%20Attak%20Korps%20Brimob%20Polri%2C%20Jalan%20Seruni%20III%20No%20D.2%2C%20Pasir%20Gunung%20Selatan%2C%20Cimanggis%2C%20Depok%2016451&t=&z=16&ie=UTF8&iwloc=&output=embed"
 };
+
+export const NAV_PAGES = [
+  { id: "beranda", label: "Beranda", title: "Wadiweb CAT — Sistem Simulasi CAT Profesional" },
+  { id: "keunggulan", label: "Keunggulan", title: "Keunggulan & Keamanan Anti-Cheat — Wadiweb CAT" },
+  { id: "demo-cat", label: "Demo CAT", title: "Demo Interaktif Simulator Ujian — Wadiweb CAT" },
+  { id: "paket-harga", label: "Paket Harga", title: "Paket Harga Kere Hore, Profesional & Exclusive — Wadiweb CAT" },
+  { id: "faq", label: "FAQ", title: "Pertanyaan Umum (FAQ) — Wadiweb CAT" },
+  { id: "pesan", label: "Pesan Sekarang", title: "Pemesanan & Konsultasi — Wadiweb CAT" }
+];
 
 export const FEATURES = [
   {
+    icon: "🎯",
+    badge: "Standar BKN & TNI/Polri",
     title: "Tampilan Mirip Ujian CAT Resmi",
-    desc: "Navigasi nomor soal warna-warni (hijau terjawab, kuning ragu-ragu, abu belum dijawab) dan countdown timer presisi standar BKN, TNI, Polri & Kedinasan."
+    desc: "Navigasi nomor soal real-time (hijau terjawab, kuning ragu-ragu, abu kosong) dan countdown timer presisi standar BKN, TNI, Polri & Kedinasan."
   },
   {
-    title: "Proteksi Anti-Cheat & Keamanan Ujian",
-    desc: "Dilengkapi deteksi pindah tab/jendela, blok klik kanan & copy-paste naskah, validasi sesi anti-submit ganda, serta log peringatan otomatis."
+    icon: "🛡️",
+    badge: "Active Proctoring",
+    title: "Proteksi Anti-Cheat Berlapis",
+    desc: "Deteksi pindah tab/jendela otomatis, blokir klik kanan & copy-paste naskah soal, validasi sesi anti-submit ganda, serta log pelanggaran pengawas."
   },
   {
+    icon: "⚡",
+    badge: "Zero Data Loss",
     title: "Autosave Jawaban Instan",
-    desc: "Jawaban peserta tersimpan otomatis di perangkat. Aman dari refresh tidak sengaja atau gangguan koneksi saat ujian massal."
+    desc: "Jawaban peserta tersimpan otomatis di perangkat tiap klik. Aman dari refresh tidak sengaja atau koneksi internet peserta yang tidak stabil."
   },
   {
-    title: "Multi-Modul & Penilaian Otomatis",
-    desc: "Mendukung SKD (TWK, TIU, TKP), TPA, Akademik, Psikologi/Kecermatan, hingga ujian sekolah & tryout umum dengan rekap nilai instan."
+    icon: "📊",
+    badge: "Multi-Modul",
+    title: "Penilaian Otomatis & Analitik",
+    desc: "Mendukung SKD (TWK, TIU, TKP bobot 1-5), TPA, Psikologi/Kecermatan, hingga ujian akademik sekolah dengan export rekap Excel/CSV."
+  },
+  {
+    icon: "📱",
+    badge: "PC hingga Smartphone",
+    title: "Responsif Penuh Multi-Device",
+    desc: "Antarmuka ergonomis ramah layar sentuh. Berjalan mulus di HP Android/iOS, tablet, laptop, maupun PC laboratorium sekolah/bimbel."
+  },
+  {
+    icon: "🏢",
+    badge: "Siap Branding",
+    title: "Custom Logo & Domain Bimbel",
+    desc: "Tampilkan logo, warna, dan identitas lembaga Anda sendiri di subdomain cat.wadiweb.my.id atau domain pribadi bimbel (white-label)."
   }
 ];
 
-// Fitur Resmi Wadiweb CAT Security & Anti-Cheat Suite
 export const SECURITY_FEATURES = [
   {
     id: "tab-switch",
@@ -56,271 +96,366 @@ export const SECURITY_FEATURES = [
   }
 ];
 
-// Struktur spek server & limit peserta aktif bersamaan dengan skema durasi (1 Bulan, 3 Bulan, 6 Bulan, 1 Tahun)
-export const SERVER_TIERS = [
+export const DEPLOYMENT_STEPS = [
   {
-    id: "spec-2gb",
-    name: "Spek 2 GB RAM",
-    badge: "Kelas Pemula / Event Terfokus",
-    specs: "2 GB RAM | 2 Core CPU | 30 GB NVMe",
-    limitLabel: "Maks. 75 peserta aktif bersamaan",
-    shortSpec: "2GB RAM • 2 Core • 30GB NVMe",
-    maxActive: 75,
-    durations: [
+    step: "01",
+    title: "Pilih Kelas & Spek Server",
+    desc: "Sesuaikan kelas infrastruktur (Kere Hore, Profesional, atau Exclusive) dengan jumlah peserta aktif bersamaan di bimbel Anda."
+  },
+  {
+    step: "02",
+    title: "Setup Server & Branding",
+    desc: "Tim Wadiweb memasang engine CAT, konfigurasi performa & anti-cheat, serta memasang logo dan nama lembaga Anda dalam 1x24 jam."
+  },
+  {
+    step: "03",
+    title: "Upload Bank Soal & Ujian Live",
+    desc: "Impor bank soal via template Excel/Word, bagikan tautan ujian ke peserta, dan pantau skor hasil tryout secara instan."
+  }
+];
+
+function formatRupiah(num) {
+  return `Rp ${Number(num).toLocaleString("id-ID")}`;
+}
+
+function buildDurations(classMeta, specMeta, pricingRows) {
+  const monthlyPrice = pricingRows[0].priceNum;
+  return pricingRows.map((row) => {
+    const months = row.months;
+    const perMonth = Math.round(row.priceNum / months);
+    const compareBase = months === 1 ? row.originalPriceNum : monthlyPrice * months;
+    const savingsNum = Math.max(0, compareBase - row.priceNum);
+    const savingsBadge = savingsNum > 0 ? `Hemat ${formatRupiah(savingsNum)}` : "";
+    const savingsDesc =
+      months === 1
+        ? `Hemat ${formatRupiah(savingsNum)} dari harga normal ${formatRupiah(compareBase)}`
+        : `Setara ${formatRupiah(perMonth)}/bln • Hemat ${formatRupiah(savingsNum)} vs bayar bulanan`;
+
+    return {
+      id: `${classMeta.id}-${specMeta.ramKey}-${row.durKey}`,
+      durKey: row.durKey,
+      months,
+      duration: row.duration,
+      priceNum: row.priceNum,
+      price: formatRupiah(row.priceNum),
+      perMonthNum: perMonth,
+      perMonth: formatRupiah(perMonth),
+      originalPriceNum: compareBase,
+      originalPrice: formatRupiah(compareBase),
+      savingsNum,
+      savingsBadge,
+      savingsDesc,
+      popular: Boolean(row.popular),
+      features: [
+        `Maks. ${specMeta.maxActive} peserta online/aktif bersamaan`,
+        `Infrastruktur: ${classMeta.infraLabel}`,
+        `Spek: ${specMeta.specs}`,
+        ...classMeta.classPerks,
+        ...row.extraFeatures
+      ]
+    };
+  });
+}
+
+// 3 Kelas Utama: Kere Hore (Cloud VPS Lite), Profesional (Cloud Hosting Cirrus), Exclusive (Cloud VPS Turbo)
+// Setiap kelas memiliki 3 spek (2 GB, 4 GB, 8 GB) dan 4 tenor (1 Bulan, 3 Bulan, 6 Bulan, 1 Tahun).
+const RAW_CLASSES = [
+  {
+    id: "kere-hore",
+    name: "Paket Kere Hore",
+    shortName: "Kere Hore",
+    badge: "Hemat & Ekonomis",
+    popular: false,
+    accentTheme: "emerald",
+    infraName: "Cloud VPS Lite",
+    infraLabel: "Cloud VPS Lite (Intel Xeon, KVM, SSD NVMe RAID10)",
+    datacenter: "Jakarta, Indonesia",
+    tagline: "Solusi paling ekonomis untuk bimbel rintisan, uji coba tryout perdana, hingga event terfokus dengan resource VPS dedicated.",
+    idealFor: "Bimbel rintisan, tes coba 30–75 siswa, hingga tryout berkala hemat anggaran",
+    maxRangeLabel: "75 – 450 peserta aktif",
+    startPrice: "Rp 299.000",
+    classPerks: [
+      "Server Jakarta low-latency (<30 ms)",
+      "Anti-Cheat Tab-Switch & Autosave Lokal",
+      "All-in Setup & Lisensi Sistem CAT"
+    ],
+    specs: [
       {
-        id: "2gb-1bln",
-        duration: "1 Bulan",
-        price: "Rp 299.000",
-        priceNum: 299000,
-        originalPrice: "Rp 350.000",
-        savingsBadge: "Hemat Rp 51.000",
-        savingsDesc: "Hemat Rp 51.000 vs harga normal",
-        popular: false,
-        features: [
-          "Maks. 75 peserta aktif bersamaan",
-          "Spek: 2 GB RAM | 2 Core CPU | 30 GB NVMe",
-          "Timer presisi & autosave jawaban instan",
-          "Modul SKD, TPA, Psikologi & Akademik",
-          "Export rekap nilai ke Excel/CSV",
-          "Setup instan & siap pakai di subdomain"
+        id: "kere-hore-2gb",
+        ramKey: "2gb",
+        name: "VPS Lite 2 GB RAM",
+        shortLabel: "2 GB RAM",
+        specs: "2 Core CPU | 2 GB RAM | 30 GB NVMe",
+        shortSpec: "2 Core • 2 GB RAM • 30 GB NVMe",
+        cpu: "2 Core",
+        ram: "2 GB",
+        storage: "30 GB NVMe",
+        extraLimit: "Dedicated KVM",
+        maxActive: 75,
+        limitLabel: "Maks. 75 peserta aktif bersamaan",
+        badge: "Hemat & Ideal untuk 40–75 Peserta",
+        pricing: [
+          { durKey: "1bln", months: 1, duration: "1 Bulan", priceNum: 299000, originalPriceNum: 350000, popular: false, extraFeatures: ["Setup cepat 1x24 jam di subdomain", "Export rekap nilai Excel/CSV"] },
+          { durKey: "3bln", months: 3, duration: "3 Bulan", priceNum: 799000, originalPriceNum: 897000, popular: true, extraFeatures: ["Branding logo & nama bimbel", "Upload soal mandiri via template Excel"] },
+          { durKey: "6bln", months: 6, duration: "6 Bulan", priceNum: 1499000, originalPriceNum: 1794000, popular: false, extraFeatures: ["Bantuan migrasi bank soal awal", "Custom subdomain khusus bimbel"] },
+          { durKey: "1thn", months: 12, duration: "1 Tahun", priceNum: 2699000, originalPriceNum: 3588000, popular: false, extraFeatures: ["Bank soal & sesi ujian unlimited", "Pemeliharaan rutin penuh 1 tahun"] }
         ]
       },
       {
-        id: "2gb-3bln",
-        duration: "3 Bulan",
-        price: "Rp 699.000",
-        priceNum: 699000,
-        originalPrice: "Rp 897.000",
-        savingsBadge: "Hemat Rp 198.000",
-        savingsDesc: "Hemat Rp 198.000 vs harga coret & vs 3x 1 bulan",
-        popular: true,
-        features: [
-          "Maks. 75 peserta aktif bersamaan",
-          "Spek: 2 GB RAM | 2 Core CPU | 30 GB NVMe",
-          "Program latihan intensif 3 bulan penuh",
-          "Branding logo & nama bimbel Anda",
-          "Upload bank soal via template Excel/Word",
-          "Export nilai & kunci pembahasan lengkap"
+        id: "kere-hore-4gb",
+        ramKey: "4gb",
+        name: "VPS Lite 4 GB RAM",
+        shortLabel: "4 GB RAM",
+        specs: "3 Core CPU | 4 GB RAM | 60 GB NVMe",
+        shortSpec: "3 Core • 4 GB RAM • 60 GB NVMe",
+        cpu: "3 Core",
+        ram: "4 GB",
+        storage: "60 GB NVMe",
+        extraLimit: "Dedicated KVM",
+        maxActive: 180,
+        limitLabel: "Maks. 180 peserta aktif bersamaan",
+        badge: "Terlaris Kelas Kere Hore",
+        popularSpec: true,
+        pricing: [
+          { durKey: "1bln", months: 1, duration: "1 Bulan", priceNum: 549000, originalPriceNum: 650000, popular: false, extraFeatures: ["Stabil untuk tryout 100–180 siswa", "Export rekap nilai & ranking instan"] },
+          { durKey: "3bln", months: 3, duration: "3 Bulan", priceNum: 1499000, originalPriceNum: 1647000, popular: true, extraFeatures: ["Branding logo & warna bimbel", "Modul SKD, TPA, Psikologi & Akademik"] },
+          { durKey: "6bln", months: 6, duration: "6 Bulan", priceNum: 2799000, originalPriceNum: 3294000, popular: false, extraFeatures: ["Analitik kelemahan materi siswa", "Custom subdomain khusus bimbel"] },
+          { durKey: "1thn", months: 12, duration: "1 Tahun", priceNum: 5199000, originalPriceNum: 6588000, popular: false, extraFeatures: ["Dukungan teknis prioritas 1 tahun", "Gratis setup ulang antar-gelombang"] }
         ]
       },
       {
-        id: "2gb-6bln",
-        duration: "6 Bulan",
-        price: "Rp 1.299.000",
-        priceNum: 1299000,
-        originalPrice: "Rp 1.794.000",
-        savingsBadge: "Hemat Rp 495.000",
-        savingsDesc: "Hemat Rp 495.000 vs 6x 1 bln & Hemat Rp 99.000 vs 2x 3 bln",
-        popular: false,
-        features: [
-          "Maks. 75 peserta aktif bersamaan",
-          "Spek: 2 GB RAM | 2 Core CPU | 30 GB NVMe",
-          "Program bimbingan 1 semester lengkap",
-          "Analitik perkembangan nilai siswa berkala",
-          "Custom subdomain khusus bimbel Anda",
-          "Bantuan teknis upload bank soal awal"
-        ]
-      },
-      {
-        id: "2gb-1thn",
-        duration: "1 Tahun",
-        price: "Rp 2.299.000",
-        priceNum: 2299000,
-        originalPrice: "Rp 3.588.000",
-        savingsBadge: "Hemat Rp 1.289.000",
-        savingsDesc: "Hemat Rp 1.289.000 vs 12x 1 bln & Hemat Rp 299.000 vs 2x 6 bln",
-        popular: false,
-        features: [
-          "Maks. 75 peserta aktif bersamaan",
-          "Spek: 2 GB RAM | 2 Core CPU | 30 GB NVMe",
-          "Akses penuh 1 tahun kalender ajaran",
-          "Bank soal unlimited & sesi ujian tanpa batas",
-          "Maintenance teknis prioritas selama 1 tahun",
-          "Sertifikat & laporan perkembangan casis"
+        id: "kere-hore-8gb",
+        ramKey: "8gb",
+        name: "VPS Lite 8 GB RAM",
+        shortLabel: "8 GB RAM",
+        specs: "4 Core CPU | 8 GB RAM | 100 GB NVMe",
+        shortSpec: "4 Core • 8 GB RAM • 100 GB NVMe",
+        cpu: "4 Core",
+        ram: "8 GB",
+        storage: "100 GB NVMe",
+        extraLimit: "Dedicated KVM",
+        maxActive: 450,
+        limitLabel: "Maks. 450 peserta aktif bersamaan",
+        badge: "Skala Besar Hemat",
+        pricing: [
+          { durKey: "1bln", months: 1, duration: "1 Bulan", priceNum: 1099000, originalPriceNum: 1299000, popular: false, extraFeatures: ["Siap tryout akbar hingga 450 aktif", "Export laporan lengkap Excel/CSV"] },
+          { durKey: "3bln", months: 3, duration: "3 Bulan", priceNum: 3099000, originalPriceNum: 3297000, popular: true, extraFeatures: ["Custom passing grade & bobot nilai", "Branding penuh portal ujian"] },
+          { durKey: "6bln", months: 6, duration: "6 Bulan", priceNum: 5899000, originalPriceNum: 6594000, popular: false, extraFeatures: ["Multi-kelas & multi-cabang bimbel", "Cetak rapor evaluasi PDF siswa"] },
+          { durKey: "1thn", months: 12, duration: "1 Tahun", priceNum: 10999000, originalPriceNum: 13188000, popular: false, extraFeatures: ["White-label domain milik bimbel", "Pendampingan teknis hari-H tryout"] }
         ]
       }
     ]
   },
   {
-    id: "spec-4gb",
-    name: "Spek 4 GB RAM",
-    badge: "Paling Populer Bimbel",
-    specs: "4 GB RAM | 3 Core CPU | 60 GB NVMe",
-    limitLabel: "Maks. 200 peserta aktif bersamaan",
-    shortSpec: "4GB RAM • 3 Core • 60GB NVMe",
-    maxActive: 200,
-    durations: [
+    id: "profesional",
+    name: "Paket Profesional",
+    shortName: "Profesional",
+    badge: "Paling Populer",
+    popular: true,
+    accentTheme: "blue",
+    infraName: "Cloud Hosting Cirrus",
+    infraLabel: "Cloud Hosting Cirrus (Semi-Dedicated, Speed Booster & Remote Backup)",
+    datacenter: "Jakarta, Indonesia",
+    tagline: "Pilihan favorit pemilik bimbel aktif. Infrastruktur semi-dedicated dengan Speed Booster, 100% MySQL CPU, dan backup otomatis harian.",
+    idealFor: "Bimbel aktif TNI/Polri/Kedinasan yang butuh stabilitas tinggi, backup otomatis & terima beres",
+    maxRangeLabel: "60 – 300 peserta aktif",
+    startPrice: "Rp 449.000",
+    classPerks: [
+      "Speed Booster + 100% MySQL CPU & Remote Backup",
+      "Anti-Cheat Active Proctoring + Log Pengawas",
+      "Managed Terima Beres + Aktivasi Cepat"
+    ],
+    specs: [
       {
-        id: "4gb-1bln",
-        duration: "1 Bulan",
-        price: "Rp 549.000",
-        priceNum: 549000,
-        originalPrice: "Rp 650.000",
-        savingsBadge: "Hemat Rp 101.000",
-        savingsDesc: "Hemat Rp 101.000 vs harga normal",
-        popular: false,
-        features: [
-          "Maks. 200 peserta aktif bersamaan",
-          "Spek: 4 GB RAM | 3 Core CPU | 60 GB NVMe",
-          "Stabil saat tryout serentak ratusan casis",
-          "Semua kategori SKD, TPA, Psikotes & Kedinasan",
-          "Export Excel rekap nilai & ranking instan",
-          "Setup cepat 1x24 jam siap pakai"
+        id: "profesional-2gb",
+        ramKey: "2gb",
+        name: "Cirrus 2 GB RAM",
+        shortLabel: "2 GB RAM",
+        specs: "2 Core CPU | 2 GB RAM | 40 GB Cloud NVMe",
+        shortSpec: "2 Core • 2 GB RAM • 40 GB NVMe • EP 50",
+        cpu: "2 Core",
+        ram: "2 GB",
+        storage: "40 GB Cloud NVMe",
+        extraLimit: "Entry Process 50",
+        maxActive: 60,
+        limitLabel: "Maks. 60 peserta aktif bersamaan",
+        badge: "Cepat Tayang & Stabil (40–60 Peserta)",
+        pricing: [
+          { durKey: "1bln", months: 1, duration: "1 Bulan", priceNum: 449000, originalPriceNum: 520000, popular: false, extraFeatures: ["Tayang kilat & bebas repot maintenance", "Backup remote otomatis & SSL aktif"] },
+          { durKey: "3bln", months: 3, duration: "3 Bulan", priceNum: 1249000, originalPriceNum: 1347000, popular: true, extraFeatures: ["Branding logo & identitas bimbel", "Export rekap nilai & pembahasan"] },
+          { durKey: "6bln", months: 6, duration: "6 Bulan", priceNum: 2349000, originalPriceNum: 2694000, popular: false, extraFeatures: ["Custom subdomain + bantu input soal", "Grafik perkembangan skor siswa"] },
+          { durKey: "1thn", months: 12, duration: "1 Tahun", priceNum: 3299000, originalPriceNum: 5388000, popular: false, extraFeatures: ["Diskon tahunan super hemat", "Gratis domain .cloud + support VIP"] }
         ]
       },
       {
-        id: "4gb-3bln",
-        duration: "3 Bulan",
-        price: "Rp 1.449.000",
-        priceNum: 1449000,
-        originalPrice: "Rp 1.647.000",
-        savingsBadge: "Hemat Rp 198.000",
-        savingsDesc: "Hemat Rp 198.000 vs harga coret & vs 3x 1 bulan",
-        popular: true,
-        features: [
-          "Maks. 200 peserta aktif bersamaan",
-          "Spek: 4 GB RAM | 3 Core CPU | 60 GB NVMe",
-          "Paket intensif 3 bulan pilihan utama bimbel",
-          "Branding logo & nama bimbel pada portal ujian",
-          "Upload bank soal mandiri via Excel/Word",
-          "Analitik kelemahan materi siswa"
+        id: "profesional-4gb",
+        ramKey: "4gb",
+        name: "Cirrus 4 GB RAM",
+        shortLabel: "4 GB RAM",
+        specs: "3 Core CPU | 4 GB RAM | 80 GB Cloud NVMe",
+        shortSpec: "3 Core • 4 GB RAM • 80 GB NVMe • EP 75",
+        cpu: "3 Core",
+        ram: "4 GB",
+        storage: "80 GB Cloud NVMe",
+        extraLimit: "Entry Process 75",
+        maxActive: 150,
+        limitLabel: "Maks. 150 peserta aktif bersamaan",
+        badge: "Rekomendasi Utama Bimbel",
+        popularSpec: true,
+        pricing: [
+          { durKey: "1bln", months: 1, duration: "1 Bulan", priceNum: 649000, originalPriceNum: 750000, popular: false, extraFeatures: ["Lancar untuk kelas intensif 100–150 siswa", "Speed Booster & 100% MySQL CPU"] },
+          { durKey: "3bln", months: 3, duration: "3 Bulan", priceNum: 1799000, originalPriceNum: 1947000, popular: true, extraFeatures: ["Pilihan terlaris program 3 bulan", "Branding portal + analitik butir soal"] },
+          { durKey: "6bln", months: 6, duration: "6 Bulan", priceNum: 3399000, originalPriceNum: 3894000, popular: false, extraFeatures: ["Custom subdomain / domain bimbel", "Pendampingan teknis prioritas"] },
+          { durKey: "1thn", months: 12, duration: "1 Tahun", priceNum: 5299000, originalPriceNum: 7788000, popular: false, extraFeatures: ["Hemat Rp 2,48 juta dibanding bulanan", "Gratis domain .cloud + full managed"] }
         ]
       },
       {
-        id: "4gb-6bln",
-        duration: "6 Bulan",
-        price: "Rp 2.699.000",
-        priceNum: 2699000,
-        originalPrice: "Rp 3.294.000",
-        savingsBadge: "Hemat Rp 595.000",
-        savingsDesc: "Hemat Rp 595.000 vs 6x 1 bln & Hemat Rp 199.000 vs 2x 3 bln",
-        popular: false,
-        features: [
-          "Maks. 200 peserta aktif bersamaan",
-          "Spek: 4 GB RAM | 3 Core CPU | 60 GB NVMe",
-          "Semester reguler TNI, Polri, IPDN, STAN",
-          "Custom Subdomain khusus bimbel Anda",
-          "Rekap grafik nilai berkala tiap bulan",
-          "Bantuan teknis VIP & pendampingan awal"
-        ]
-      },
-      {
-        id: "4gb-1thn",
-        duration: "1 Tahun",
-        price: "Rp 4.799.000",
-        priceNum: 4799000,
-        originalPrice: "Rp 6.588.000",
-        savingsBadge: "Hemat Rp 1.789.000",
-        savingsDesc: "Hemat Rp 1.789.000 vs 12x 1 bln & Hemat Rp 599.000 vs 2x 6 bln",
-        popular: false,
-        features: [
-          "Maks. 200 peserta aktif bersamaan",
-          "Spek: 4 GB RAM | 3 Core CPU | 60 GB NVMe",
-          "Solusi tahunan lengkap & super hemat",
-          "Unlimited paket tryout & ribuan bank soal",
-          "White-label domain bimbel (opsional)",
-          "Dukungan teknis prioritas penuh 1 tahun"
+        id: "profesional-8gb",
+        ramKey: "8gb",
+        name: "Cirrus 8 GB RAM",
+        shortLabel: "8 GB RAM",
+        specs: "4 Core CPU | 8 GB RAM | 160 GB Cloud NVMe",
+        shortSpec: "4 Core • 8 GB RAM • 160 GB NVMe • EP 75",
+        cpu: "4 Core",
+        ram: "8 GB",
+        storage: "160 GB Cloud NVMe",
+        extraLimit: "Entry Process 75",
+        maxActive: 300,
+        limitLabel: "Maks. 300 peserta aktif bersamaan",
+        badge: "Kapasitas Besar Managed",
+        pricing: [
+          { durKey: "1bln", months: 1, duration: "1 Bulan", priceNum: 1099000, originalPriceNum: 1299000, popular: false, extraFeatures: ["Storage lega 160 GB untuk bank soal gambar", "Managed cPanel & backup remote"] },
+          { durKey: "3bln", months: 3, duration: "3 Bulan", priceNum: 3099000, originalPriceNum: 3297000, popular: true, extraFeatures: ["Multi-modul SKD, Psikologi & Akademik", "Rekap ranking & rapor evaluasi PDF"] },
+          { durKey: "6bln", months: 6, duration: "6 Bulan", priceNum: 5999000, originalPriceNum: 6594000, popular: false, extraFeatures: ["White-label domain milik lembaga", "Priority WhatsApp technical support"] },
+          { durKey: "1thn", months: 12, duration: "1 Tahun", priceNum: 9299000, originalPriceNum: 13188000, popular: false, extraFeatures: ["Hemat Rp 3,88 juta dibanding bulanan", "Gratis domain .cloud + SLA monitoring"] }
         ]
       }
     ]
   },
   {
-    id: "spec-8gb",
-    name: "Spek 8 GB RAM",
-    badge: "Kapasitas Besar / Multi-Cabang",
-    specs: "8 GB RAM | 4 Core CPU | 100 GB NVMe",
-    limitLabel: "Maks. 500 peserta aktif bersamaan",
-    shortSpec: "8GB RAM • 4 Core • 100GB NVMe",
-    maxActive: 500,
-    durations: [
+    id: "exclusive",
+    name: "Paket Exclusive",
+    shortName: "Exclusive",
+    badge: "Performa Enterprise",
+    popular: false,
+    accentTheme: "violet",
+    infraName: "Cloud VPS Turbo",
+    infraLabel: "Cloud VPS Turbo (AMD EPYC Genoa, HA NVMe Replicated, 40GbE & Auto Snapshot)",
+    datacenter: "Jakarta, Indonesia",
+    tagline: "Kelas performa tertinggi dengan prosesor AMD EPYC Genoa dan storage High-Availability terdistribusi untuk tryout akbar tanpa kompromi.",
+    idealFor: "Bimbel besar, multi-cabang, sekolah kedinasan & event tryout nasional berkapasitas tinggi",
+    maxRangeLabel: "100 – 600 peserta aktif",
+    startPrice: "Rp 649.000",
+    classPerks: [
+      "AMD EPYC Genoa + HA NVMe & Auto Snapshot",
+      "Jaringan Internal 40GbE Anti-Bottleneck",
+      "Dedicated White-Label + VIP Standby Hari-H"
+    ],
+    specs: [
       {
-        id: "8gb-1bln",
-        duration: "1 Bulan",
-        price: "Rp 1.099.000",
-        priceNum: 1099000,
-        originalPrice: "Rp 1.299.000",
-        savingsBadge: "Hemat Rp 200.000",
-        savingsDesc: "Hemat Rp 200.000 vs harga normal",
-        popular: false,
-        features: [
-          "Maks. 500 peserta aktif bersamaan",
-          "Spek: 8 GB RAM | 4 Core CPU | 100 GB NVMe",
-          "High concurrency untuk tryout akbar serentak",
-          "Dukungan ribuan soal & ratusan peserta live",
-          "Export data instan format Excel/CSV",
-          "Setup server dedicated cloud"
+        id: "exclusive-2gb",
+        ramKey: "2gb",
+        name: "VPS Turbo 2 GB RAM",
+        shortLabel: "2 GB RAM",
+        specs: "2 Core AMD EPYC | 2 GB RAM | 40 GB HA NVMe",
+        shortSpec: "2 Core EPYC • 2 GB RAM • 40 GB HA NVMe",
+        cpu: "2 Core EPYC",
+        ram: "2 GB",
+        storage: "40 GB HA NVMe",
+        extraLimit: "HA Cluster + Snapshot",
+        maxActive: 100,
+        limitLabel: "Maks. 100 peserta aktif bersamaan",
+        badge: "Entry Enterprise EPYC",
+        pricing: [
+          { durKey: "1bln", months: 1, duration: "1 Bulan", priceNum: 649000, originalPriceNum: 750000, popular: false, extraFeatures: ["Respon klik soal ultra cepat (<50 ms)", "Snapshot otomatis sebelum hari ujian"] },
+          { durKey: "3bln", months: 3, duration: "3 Bulan", priceNum: 1799000, originalPriceNum: 1947000, popular: true, extraFeatures: ["Branding penuh & custom bobot nilai", "Tuning Nginx/PHP-FPM/DB dedicated"] },
+          { durKey: "6bln", months: 6, duration: "6 Bulan", priceNum: 3399000, originalPriceNum: 3894000, popular: false, extraFeatures: ["Custom domain pribadi lembaga", "Laporan analitik PDF & Excel lengkap"] },
+          { durKey: "1thn", months: 12, duration: "1 Tahun", priceNum: 6299000, originalPriceNum: 7788000, popular: false, extraFeatures: ["Prioritas SLA & monitoring 24/7", "Pendampingan teknis hari-H ujian"] }
         ]
       },
       {
-        id: "8gb-3bln",
-        duration: "3 Bulan",
-        price: "Rp 2.899.000",
-        priceNum: 2899000,
-        originalPrice: "Rp 3.297.000",
-        savingsBadge: "Hemat Rp 398.000",
-        savingsDesc: "Hemat Rp 398.000 vs harga coret & vs 3x 1 bulan",
-        popular: true,
-        features: [
-          "Maks. 500 peserta aktif bersamaan",
-          "Spek: 8 GB RAM | 4 Core CPU | 100 GB NVMe",
-          "Tryout intensif cabang & kemitraan besar",
-          "Branding penuh logo bimbel / sekolah",
-          "Kustom passing grade & pembobotan khusus",
-          "Laporan analitik siswa komprehensif"
+        id: "exclusive-4gb",
+        ramKey: "4gb",
+        name: "VPS Turbo 4 GB RAM",
+        shortLabel: "4 GB RAM",
+        specs: "3 Core AMD EPYC | 4 GB RAM | 80 GB HA NVMe",
+        shortSpec: "3 Core EPYC • 4 GB RAM • 80 GB HA NVMe",
+        cpu: "3 Core EPYC",
+        ram: "4 GB",
+        storage: "80 GB HA NVMe",
+        extraLimit: "HA Cluster + Snapshot",
+        maxActive: 250,
+        limitLabel: "Maks. 250 peserta aktif bersamaan",
+        badge: "Favorit Kelas Exclusive",
+        popularSpec: true,
+        pricing: [
+          { durKey: "1bln", months: 1, duration: "1 Bulan", priceNum: 1199000, originalPriceNum: 1399000, popular: false, extraFeatures: ["Tahan spike login 250 siswa serentak", "Auto Snapshot & HA storage failover"] },
+          { durKey: "3bln", months: 3, duration: "3 Bulan", priceNum: 3399000, originalPriceNum: 3597000, popular: true, extraFeatures: ["White-label penuh domain bimbel", "Kustomisasi modul psikotes & kecermatan"] },
+          { durKey: "6bln", months: 6, duration: "6 Bulan", priceNum: 6399000, originalPriceNum: 7194000, popular: false, extraFeatures: ["Dukungan multi-admin & multi-cabang", "Bantu migrasi seluruh bank soal"] },
+          { durKey: "1thn", months: 12, duration: "1 Tahun", priceNum: 11799000, originalPriceNum: 14388000, popular: false, extraFeatures: ["VIP Engineer standby saat tryout akbar", "Hemat Rp 2,58 juta per tahun"] }
         ]
       },
       {
-        id: "8gb-6bln",
-        duration: "6 Bulan",
-        price: "Rp 5.499.000",
-        priceNum: 5499000,
-        originalPrice: "Rp 6.594.000",
-        savingsBadge: "Hemat Rp 1.095.000",
-        savingsDesc: "Hemat Rp 1.095.000 vs 6x 1 bln & Hemat Rp 299.000 vs 2x 3 bln",
-        popular: false,
-        features: [
-          "Maks. 500 peserta aktif bersamaan",
-          "Spek: 8 GB RAM | 4 Core CPU | 100 GB NVMe",
-          "Bimbingan 1 semester multi-cabang",
-          "Custom Subdomain / Domain bimbel sendiri",
-          "Integrasi data siswa & cetak rapor PDF",
-          "Pendampingan teknis prioritas"
-        ]
-      },
-      {
-        id: "8gb-1thn",
-        duration: "1 Tahun",
-        price: "Rp 9.899.000",
-        priceNum: 9899000,
-        originalPrice: "Rp 13.188.000",
-        savingsBadge: "Hemat Rp 3.289.000",
-        savingsDesc: "Hemat Rp 3.289.000 vs 12x 1 bln & Hemat Rp 1.099.000 vs 2x 6 bln",
-        popular: false,
-        features: [
-          "Maks. 500 peserta aktif bersamaan",
-          "Spek: 8 GB RAM | 4 Core CPU | 100 GB NVMe",
-          "Paket tahunan dedicated enterprise",
-          "White-label penuh di domain bimbel sendiri",
-          "Unlimited bank soal & seluruh cabang aktif",
-          "Pendampingan teknis hari-H tryout besar"
+        id: "exclusive-8gb",
+        ramKey: "8gb",
+        name: "VPS Turbo 8 GB RAM",
+        shortLabel: "8 GB RAM",
+        specs: "4 Core AMD EPYC | 8 GB RAM | 160 GB HA NVMe",
+        shortSpec: "4 Core EPYC • 8 GB RAM • 160 GB HA NVMe",
+        cpu: "4 Core EPYC",
+        ram: "8 GB",
+        storage: "160 GB HA NVMe",
+        extraLimit: "HA Cluster + Snapshot",
+        maxActive: 600,
+        limitLabel: "Maks. 600 peserta aktif bersamaan",
+        badge: "Flagship Tryout Akbar",
+        pricing: [
+          { durKey: "1bln", months: 1, duration: "1 Bulan", priceNum: 2149000, originalPriceNum: 2499000, popular: false, extraFeatures: ["High concurrency 600 peserta serentak", "Dedicated tuning & load test sebelum acara"] },
+          { durKey: "3bln", months: 3, duration: "3 Bulan", priceNum: 5999000, originalPriceNum: 6447000, popular: true, extraFeatures: ["White-label enterprise + multi-cabang", "Rapor PDF otomatis & analitik grafik"] },
+          { durKey: "6bln", months: 6, duration: "6 Bulan", priceNum: 11499000, originalPriceNum: 12894000, popular: false, extraFeatures: ["Backup snapshot berlapis & isolasi penuh", "Dedicated account & engineer support"] },
+          { durKey: "1thn", months: 12, duration: "1 Tahun", priceNum: 21499000, originalPriceNum: 25788000, popular: false, extraFeatures: ["Solusi tahunan skala nasional/instansi", "Hemat Rp 4,28 juta + full VIP SLA"] }
         ]
       }
     ]
   }
 ];
 
-// Helper untuk daftar paket flat (pilihan select order & sinkronisasi data)
-export const ALL_PACKAGES = SERVER_TIERS.flatMap((tier) =>
-  tier.durations.map((dur) => ({
+export const PACKAGE_CLASSES = RAW_CLASSES.map((cls) => ({
+  ...cls,
+  specs: cls.specs.map((spec) => ({
+    ...spec,
+    classId: cls.id,
+    className: cls.name,
+    infraName: cls.infraName,
+    infraLabel: cls.infraLabel,
+    durations: buildDurations(cls, spec, spec.pricing)
+  }))
+}));
+
+// Flat list seluruh spek (9 spek = 3 kelas x 3 spek RAM)
+export const ALL_SPECS = PACKAGE_CLASSES.flatMap((cls) => cls.specs);
+
+// Flat list seluruh kombinasi paket (36 paket = 3 kelas x 3 spek x 4 tenor)
+export const ALL_PACKAGES = ALL_SPECS.flatMap((spec) =>
+  spec.durations.map((dur) => ({
     id: dur.id,
-    tierId: tier.id,
-    tierName: tier.name,
-    specs: tier.specs,
-    limitLabel: tier.limitLabel,
+    classId: spec.classId,
+    className: spec.className,
+    infraName: spec.infraName,
+    specId: spec.id,
+    specName: spec.name,
+    ramKey: spec.ramKey,
+    specs: spec.specs,
+    shortSpec: spec.shortSpec,
+    maxActive: spec.maxActive,
+    limitLabel: spec.limitLabel,
+    durKey: dur.durKey,
+    months: dur.months,
     duration: dur.duration,
-    fullName: `${tier.name} (${dur.duration}) — ${dur.price}`,
+    fullName: `${spec.className} — ${spec.name} (${dur.duration}) — ${dur.price}`,
     price: dur.price,
     priceNum: dur.priceNum,
+    perMonth: dur.perMonth,
     originalPrice: dur.originalPrice,
     savingsBadge: dur.savingsBadge,
     savingsDesc: dur.savingsDesc,
@@ -329,30 +464,49 @@ export const ALL_PACKAGES = SERVER_TIERS.flatMap((tier) =>
   }))
 );
 
+// Helper rekomendasi paket berdasarkan jumlah peserta aktif
+export function recommendPackageForParticipants(count) {
+  const n = Number(count);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  // Prioritaskan Paket Profesional (Populer) bila masuk kapasitas, lalu Kere Hore / Exclusive
+  const proMatch = PACKAGE_CLASSES.find((c) => c.id === "profesional").specs.find((s) => s.maxActive >= n);
+  const budgetMatch = PACKAGE_CLASSES.find((c) => c.id === "kere-hore").specs.find((s) => s.maxActive >= n);
+  const excMatch = PACKAGE_CLASSES.find((c) => c.id === "exclusive").specs.find((s) => s.maxActive >= n);
+  return {
+    recommended: proMatch || excMatch || PACKAGE_CLASSES[2].specs[2],
+    budget: budgetMatch || PACKAGE_CLASSES[0].specs[2],
+    exclusive: excMatch || PACKAGE_CLASSES[2].specs[2]
+  };
+}
+
 export const FAQS = [
   {
-    q: "Apa maksud batas peserta aktif bersamaan pada tiap paket?",
-    a: "Batas peserta aktif bersamaan (concurrency) adalah jumlah siswa yang bisa mengerjakan ujian pada detik dan menit yang sama tanpa kendala lag atau server down. Misalnya Spek 2 GB nyaman untuk 75 siswa serentak, Spek 4 GB untuk 200 siswa serentak, dan Spek 8 GB hingga 500 siswa serentak."
+    q: "Apa bedanya Paket Kere Hore, Paket Profesional, dan Paket Exclusive?",
+    a: "Perbedaan utamanya ada pada kelas infrastruktur server Jakarta: Kere Hore memakai Cloud VPS Lite (paling hemat & fleksibel, 75–450 aktif), Profesional (Populer) memakai Cloud Hosting Cirrus semi-dedicated lengkap dengan Speed Booster & Remote Backup (60–300 aktif, cepat tayang & terima beres), sedangkan Exclusive memakai Cloud VPS Turbo berprosesor AMD EPYC Genoa + HA NVMe & Auto Snapshot untuk performa enterprise hingga 600 peserta aktif serentak."
   },
   {
-    q: "Apakah harga yang tercantum sudah all-in atau ada biaya lain?",
-    a: "Harga jual yang tercantum sudah all-in (mencakup biaya cloud server VPS NVMe, lisensi sistem CAT Wadiweb, jasa setup, hingga pemeliharaan teknis). Tidak ada biaya tambahan tersembunyi."
+    q: "Apa maksud batas peserta online / aktif bersamaan pada tiap spek?",
+    a: "Batas peserta aktif bersamaan (concurrency) adalah jumlah siswa yang login dan mengerjakan ujian pada jam yang sama tanpa lag atau error. Contohnya, untuk tes 40–60 siswa serentak Anda sudah sangat aman memakai Profesional Cirrus 2 GB (maks. 60 aktif) atau Kere Hore VPS Lite 2 GB (maks. 75 aktif)."
   },
   {
-    q: "Mengapa durasi lebih lama (3 bulan, 6 bulan, 1 tahun) jauh lebih hemat?",
-    a: "Karena durasi panjang menghemat biaya setup berulang dan biaya sewa cloud server jangka panjang. Anda bisa menghemat ratusan ribu hingga jutaan rupiah dibanding memperpanjang bulanan."
+    q: "Apakah harga di tiap paket sudah all-in (server + aplikasi CAT + setup)?",
+    a: "Ya, seluruh harga yang tercantum sudah all-in mencakup biaya cloud server/hosting, lisensi platform Wadiweb CAT, instalasi & konfigurasi keamanan Anti-Cheat, serta pemeliharaan dasar sesuai durasi berlangganan."
   },
   {
-    q: "Apakah sistem CAT ini bisa dipakai untuk TNI, Kedinasan, dan Ujian Sekolah?",
-    a: "Bisa untuk semua jenis ujian! Wadiweb CAT mendukung seleksi TNI (Akmil/Bintara), Polri, Sekolah Kedinasan (STAN, IPDN, STIS, dll.), CPNS/BKN, hingga tryout SNBT dan ujian sekolah dengan kustomisasi bobot nilai & passing grade."
+    q: "Mengapa memilih tenor 3 Bulan, 6 Bulan, atau 1 Tahun jauh lebih hemat?",
+    a: "Tenor jangka panjang menghilangkan biaya setup ulang bulanan dan mendapat subsidi efisiensi infrastruktur, sehingga Anda bisa menghemat ratusan ribu hingga lebih dari Rp 4 juta per tahun dibanding memperpanjang bulanan."
+  },
+  {
+    q: "Apakah sistem CAT ini bisa dipakai untuk TNI, Polri, Kedinasan, CPNS & Ujian Sekolah?",
+    a: "Bisa untuk semua jenis ujian. Mendukung seleksi TNI (Akmil/Bintara/Tamtama), Polri, Sekolah Kedinasan (IPDN, STAN, STIS, Poltekip), CPNS/SKD standar BKN (bobot TKP 1–5), Psikologi/Kecermatan, SNBT, hingga ujian sekolah dengan passing grade kustom."
   },
   {
     q: "Bagaimana cara memasukkan bank soal milik bimbel kami?",
-    a: "Anda cukup mengisi template Excel/Word sederhana yang kami sediakan, atau mengirimkan dokumen naskah soal kepada tim kami untuk dibantu proses unggahnya ke sistem."
+    a: "Anda cukup mengisi template Excel/Word sederhana yang kami sediakan, lalu unggah dari panel admin atau kirimkan naskah soal ke tim Wadiweb untuk dibantu proses input awalnya."
   },
   {
-    q: "Berapa lama proses aktivasi setelah pemesanan paket dikonfirmasi?",
-    a: "Instan hingga maksimal 1x24 jam kerja. Setelah konfirmasi paket via WhatsApp bersama Derema, ruang ujian bimbel Anda langsung disiapkan dan siap digunakan."
+    q: "Berapa lama waktu aktivasi jika saya butuh tes cepat hari ini?",
+    a: "Untuk aktivasi cepat (misalnya tes uji coba bimbel hari ini), Paket Profesional (Cloud Hosting Cirrus) maupun Kere Hore (VPS Lite) dapat kami siapkan dalam hitungan jam hingga maksimal 1x24 jam setelah konfirmasi via WhatsApp."
   }
 ];
 
