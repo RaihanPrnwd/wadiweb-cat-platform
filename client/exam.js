@@ -3,8 +3,10 @@ import {
   loadTenantStoreAsync,
   saveTenantStoreAsync,
   subscribeTenantSync,
+  prepareExamQuestions,
   scoreClientExam,
-  validateExamAccessToken
+  validateExamAccessToken,
+  DEFAULT_SCORING_CONFIG
 } from "./sharedStore.js";
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E"];
@@ -24,8 +26,14 @@ function buildTableHtml(tableRows) {
     .join("")}</tbody></table>`;
 }
 
+function formatPts(n) {
+  const v = Number(n || 0);
+  return v > 0 ? `+${v}` : String(v);
+}
+
 const examState = {
   activeExam: null,
+  questions: [], // Soal yang sudah diacak urutan + opsi per peserta
   participantName: "",
   participantCode: "",
   currentIndex: 0,
@@ -39,20 +47,22 @@ const examState = {
 };
 
 function applyBranding() {
+  if (!store) return;
   const b = store.branding;
   document.title = `${b.name} — Portal Ujian CAT Resmi`;
   document.documentElement.style.setProperty("--primary", b.primaryColor);
   document.documentElement.style.setProperty("--navy", b.navyColor);
   document.documentElement.style.setProperty("--accent", b.accentColor);
 
-  const initials = b.shortName
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+  const initials =
+    b.shortName
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || "CH";
 
-  document.getElementById("brand-monogram").textContent = initials || "CH";
+  document.getElementById("brand-monogram").textContent = initials;
   document.getElementById("portal-brand-name").textContent = b.name;
   document.getElementById("portal-brand-sub").textContent = b.subtitle;
   document.getElementById("portal-plan-badge").textContent = b.planBadge;
@@ -62,16 +72,30 @@ function applyBranding() {
   document.getElementById("footer-brand-copy").innerHTML =
     `© 2026 ${b.name} — Powered by <a href="https://cat.wadiweb.my.id" target="_blank" rel="noopener">Wadiweb CAT</a>`;
 
-  const openExam = store.exams.find((e) => e.isOpen) || store.exams[0];
+  const openExam = store.exams.find((e) => e.isOpen && (e.questions || []).length > 0) || store.exams.find((e) => e.isOpen);
+  const tokenStrip = document.getElementById("token-hint-strip");
+
   if (openExam) {
+    const qCount = (openExam.questions || []).length;
+    const sc = openExam.scoring || DEFAULT_SCORING_CONFIG;
+    document.getElementById("session-status-label").innerHTML = `<span class="live-dot"></span> Sesi Ujian Terbuka`;
     document.getElementById("info-session-title").textContent = openExam.title;
-    document.getElementById("info-session-q").textContent =
-      store.questions.length > 0 ? `${store.questions.length} Soal` : "0 Soal (Menunggu Import Admin)";
+    document.getElementById("info-session-q").textContent = `${qCount} Soal`;
     document.getElementById("info-session-dur").textContent = `${openExam.durationMinutes} Menit`;
-    document.getElementById("info-session-pass").textContent = `Ambang Lulus ${openExam.passingGrade}`;
+    document.getElementById("info-session-scoring").textContent =
+      `Benar ${formatPts(sc.pointsCorrect)} • Salah ${formatPts(sc.pointsWrong)} • Kosong ${formatPts(sc.pointsEmpty)}`;
+    document.getElementById("info-max-viol").textContent = `${openExam.maxViolations || 3}x pelanggaran`;
     document.getElementById("info-session-token").textContent = openExam.token;
-    document.getElementById("info-max-viol").textContent = `${openExam.maxViolations}x pelanggaran`;
-    document.getElementById("input-exam-token").value = openExam.token;
+    tokenStrip.classList.remove("hidden");
+    const tokenInput = document.getElementById("input-exam-token");
+    if (!tokenInput.value) tokenInput.value = openExam.token;
+  } else {
+    document.getElementById("session-status-label").innerHTML = `<span class="live-dot" style="background:#f59e0b;box-shadow:none"></span> Belum Ada Ujian Aktif`;
+    document.getElementById("info-session-title").textContent = "Menunggu Admin Bimbel Membuat Paket Ujian";
+    document.getElementById("info-session-q").textContent = "0 Soal";
+    document.getElementById("info-session-dur").textContent = "Siap Diatur Admin";
+    document.getElementById("info-session-scoring").textContent = "Acak Soal & Opsi Otomatis";
+    tokenStrip.classList.add("hidden");
   }
 }
 
@@ -125,7 +149,7 @@ async function enterFullscreen() {
       return true;
     }
   } catch {
-    // Fallback untuk browser yang membatasi Fullscreen API
+    // fallback browser mobile
   }
   return false;
 }
@@ -235,7 +259,7 @@ function detachStrictListeners() {
 }
 
 function renderQuestion() {
-  const qs = store.questions;
+  const qs = examState.questions;
   const q = qs[examState.currentIndex];
   if (!q) return;
 
@@ -264,12 +288,14 @@ function renderQuestion() {
   const chosen = examState.answers[q.id];
   const optList = document.getElementById("q-options");
   optList.innerHTML = q.options
-    .map((text, idx) => `
-      <button type="button" class="opt-btn ${chosen === idx ? "selected" : ""}" data-opt="${idx}" role="radio" aria-checked="${chosen === idx}">
-        <span class="opt-letter">${OPTION_LETTERS[idx] || idx + 1}</span>
-        <span>${text}</span>
-      </button>
-    `)
+    .map(
+      (text, idx) => `
+        <button type="button" class="opt-btn ${chosen === idx ? "selected" : ""}" data-opt="${idx}" role="radio" aria-checked="${chosen === idx}">
+          <span class="opt-letter">${OPTION_LETTERS[idx] || idx + 1}</span>
+          <span>${escapeHtml(text)}</span>
+        </button>
+      `
+    )
     .join("");
 
   optList.querySelectorAll(".opt-btn").forEach((btn) => {
@@ -287,7 +313,7 @@ function renderQuestion() {
 }
 
 function renderNavGrid() {
-  const qs = store.questions;
+  const qs = examState.questions;
   let answeredCount = 0;
   const grid = document.getElementById("nav-num-grid");
   grid.innerHTML = qs
@@ -312,7 +338,7 @@ function renderNavGrid() {
 }
 
 function openSubmitModal() {
-  const total = store.questions.length;
+  const total = examState.questions.length;
   const answered = Object.keys(examState.answers).length;
   const doubt = Object.values(examState.doubts).filter(Boolean).length;
   const empty = total - answered;
@@ -332,14 +358,18 @@ function closeSubmitModal() {
 }
 
 async function startExamSession(exam, name, code) {
-  store = await loadTenantStoreAsync(resolveTenantPreset());
   examState.activeExam = exam;
+  // Acak urutan soal + acak pilihan ganda otomatis sesuai setting ujian
+  examState.questions = prepareExamQuestions(exam.questions || [], {
+    shuffleQuestions: exam.shuffleQuestions !== false,
+    shuffleOptions: exam.shuffleOptions !== false
+  });
   examState.participantName = name;
   examState.participantCode = code;
   examState.currentIndex = 0;
   examState.answers = {};
   examState.doubts = {};
-  examState.remainingSeconds = (exam.durationMinutes || 30) * 60;
+  examState.remainingSeconds = (exam.durationMinutes || 60) * 60;
   examState.violations = 0;
   examState.lastViolationAt = 0;
   examState.isExamActive = true;
@@ -353,7 +383,7 @@ async function startExamSession(exam, name, code) {
   document.getElementById("screen-exam").classList.remove("hidden");
 
   attachStrictListeners();
-  if (exam.strictMode) enterFullscreen();
+  if (exam.strictMode !== false) enterFullscreen();
   renderQuestion();
   renderNavGrid();
   startTimer();
@@ -368,7 +398,8 @@ async function finishExam(reason = "manual") {
   stopTimer();
 
   const exam = examState.activeExam;
-  const report = scoreClientExam(store.questions, examState.answers, exam?.passingGrade || 65);
+  const sc = exam?.scoring || DEFAULT_SCORING_CONFIG;
+  const report = scoreClientExam(examState.questions, examState.answers, sc, exam?.passingGrade ?? 0);
   const statusLabel =
     reason === "violation_limit"
       ? "Auto-Submit (Pelanggaran)"
@@ -376,13 +407,15 @@ async function finishExam(reason = "manual") {
         ? "Lulus Ambang"
         : "Belum Lulus";
 
-  // Simpan hasil ke store tenant -> langsung terbaca di Panel Admin /admin/
+  store = await loadTenantStoreAsync(resolveTenantPreset());
   store.submissions.unshift({
     id: `sub-${Date.now()}`,
-    examId: exam?.id || "sesi",
+    examId: exam?.id || "ujian",
     examTitle: exam?.title || "Ujian CAT",
     participantName: examState.participantName,
     participantCode: examState.participantCode,
+    totalScore: report.totalScore,
+    maxScore: report.maxScore,
     score100: report.score100,
     correct: report.correct,
     wrong: report.wrong,
@@ -400,20 +433,21 @@ async function finishExam(reason = "manual") {
   document.getElementById("screen-result").classList.remove("hidden");
 
   document.getElementById("res-subtitle").textContent =
-    `${examState.participantName} (${examState.participantCode}) • ${exam?.title || ""} • ${statusLabel}`;
-  document.getElementById("res-score").textContent = report.score100;
+    `${examState.participantName} (${examState.participantCode}) • ${exam?.title || ""} • Skala Benar ${formatPts(sc.pointsCorrect)}, Salah ${formatPts(sc.pointsWrong)}, Kosong ${formatPts(sc.pointsEmpty)}`;
+  document.getElementById("res-score").textContent = report.totalScore;
+  document.getElementById("res-max-score").textContent = `Maks: ${report.maxScore} • Akurasi ${report.score100}% (Lulus ≥ ${report.passingGrade})`;
 
   const badge = document.getElementById("res-badge");
   badge.textContent = statusLabel.toUpperCase();
   badge.className = `pass-badge ${report.passed && reason !== "violation_limit" ? "pass" : "fail"}`;
 
   document.getElementById("st-total").textContent = report.total;
-  document.getElementById("st-correct").textContent = report.correct;
-  document.getElementById("st-wrong").textContent = report.wrong;
-  document.getElementById("st-empty").textContent = report.unanswered;
+  document.getElementById("st-correct").textContent = `${report.correct} (${formatPts(report.correct * sc.pointsCorrect)})`;
+  document.getElementById("st-wrong").textContent = `${report.wrong} (${formatPts(report.wrong * sc.pointsWrong)})`;
+  document.getElementById("st-empty").textContent = `${report.unanswered} (${formatPts(report.unanswered * sc.pointsEmpty)})`;
   document.getElementById("st-viol").textContent = `${examState.violations}x`;
 
-  document.getElementById("res-review-list").innerHTML = store.questions
+  document.getElementById("res-review-list").innerHTML = examState.questions
     .map((q, idx) => {
       const u = examState.answers[q.id];
       const ok = typeof u === "number" && u === q.answerIndex;
@@ -471,8 +505,8 @@ async function init() {
       return;
     }
 
-    if (store.questions.length === 0) {
-      errBox.textContent = "Bank soal masih kosong (0 soal). Silakan import file Word (.docx + KJ) di Panel Admin Bimbel terlebih dahulu.";
+    if (!check.exam.questions || check.exam.questions.length === 0) {
+      errBox.textContent = `Ujian "${check.exam.title}" belum memiliki soal. Admin perlu mengunggah file Word Soal + KJ (.docx) terlebih dahulu.`;
       errBox.classList.remove("hidden");
       return;
     }
@@ -490,13 +524,13 @@ async function init() {
   });
 
   document.getElementById("btn-next").addEventListener("click", () => {
-    examState.currentIndex = (examState.currentIndex + 1) % store.questions.length;
+    examState.currentIndex = (examState.currentIndex + 1) % examState.questions.length;
     renderQuestion();
     renderNavGrid();
   });
 
   document.getElementById("chk-doubt").addEventListener("change", (e) => {
-    const q = store.questions[examState.currentIndex];
+    const q = examState.questions[examState.currentIndex];
     if (q) {
       examState.doubts[q.id] = e.target.checked;
       renderNavGrid();
@@ -504,7 +538,7 @@ async function init() {
   });
 
   document.getElementById("btn-reset-ans").addEventListener("click", () => {
-    const q = store.questions[examState.currentIndex];
+    const q = examState.questions[examState.currentIndex];
     if (q) {
       delete examState.answers[q.id];
       delete examState.doubts[q.id];

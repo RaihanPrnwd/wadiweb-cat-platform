@@ -33,6 +33,12 @@ export const TENANT_PRESETS = {
   }
 };
 
+export const DEFAULT_SCORING_CONFIG = {
+  pointsCorrect: 5,
+  pointsWrong: 0,
+  pointsEmpty: 0
+};
+
 export function resolveTenantPreset(hostname = "") {
   const host = String(hostname || (typeof window !== "undefined" ? window.location.hostname : "")).toLowerCase();
   if (host.startsWith("cakrahenta.")) return TENANT_PRESETS.cakrahenta;
@@ -41,33 +47,19 @@ export function resolveTenantPreset(hostname = "") {
   return TENANT_PRESETS[sub] || TENANT_PRESETS.cakrahenta;
 }
 
-export const INITIAL_CLIENT_EXAMS = [
-  {
-    id: "sesi-cakra-01",
-    title: "Tryout Perdana CAT Terpadu — Batch 1",
-    category: "TIU / SKD / Psikotes",
-    token: "CAKRA26",
-    durationMinutes: 60,
-    passingGrade: 65,
-    strictMode: true,
-    maxViolations: 3,
-    isOpen: true,
-    scheduleLabel: "Batch Uji Coba • 40 Peserta"
-  }
-];
-
-// Bank soal awal dibiarkan KOSONG (0 soal) — admin/operator Cakra Henta import mandiri via Word (.docx + KJ)
+// Sistem ujian & bank soal awal dikosongkan (0 ujian, 0 soal) — admin membuat ujian & import Soal+KJ mandiri
+export const INITIAL_CLIENT_EXAMS = [];
 export const INITIAL_CLIENT_QUESTIONS = [];
 
 export function getTenantStorageKey(slug = resolveTenantPreset().slug) {
-  return `wadiweb_cat_tenant_${slug}_v2`;
+  return `wadiweb_cat_tenant_${slug}_v3`;
 }
 
 export function createInitialTenantStore(preset = resolveTenantPreset()) {
   return {
     branding: { ...preset },
-    exams: structuredClone(INITIAL_CLIENT_EXAMS),
-    questions: structuredClone(INITIAL_CLIENT_QUESTIONS),
+    exams: [],
+    questions: [],
     submissions: []
   };
 }
@@ -75,7 +67,7 @@ export function createInitialTenantStore(preset = resolveTenantPreset()) {
 /* =========================================================
    INDEXEDDB STORAGE WRAPPER (MENDUKUNG RATUSAN SOAL + GAMBAR)
    ========================================================= */
-const IDB_NAME = "wadiweb_cat_tenant_db_v2";
+const IDB_NAME = "wadiweb_cat_tenant_db_v3";
 const IDB_STORE = "tenants";
 
 function openTenantDb() {
@@ -117,11 +109,11 @@ async function idbWrite(key, value) {
 }
 
 function normalizeStore(parsed, preset) {
-  if (parsed && parsed.branding && Array.isArray(parsed.exams) && Array.isArray(parsed.questions)) {
+  if (parsed && parsed.branding && Array.isArray(parsed.exams)) {
     return {
       branding: { ...preset, ...parsed.branding },
       exams: parsed.exams,
-      questions: parsed.questions,
+      questions: Array.isArray(parsed.questions) ? parsed.questions : [],
       submissions: Array.isArray(parsed.submissions) ? parsed.submissions : []
     };
   }
@@ -152,17 +144,17 @@ export async function saveTenantStoreAsync(store, slug = store?.branding?.slug |
     await idbWrite(key, store);
     saved = true;
   } catch {
-    // fallback ke localStorage jika IDB tidak tersedia
+    // fallback ke localStorage
   }
   try {
     localStorage.setItem(key, JSON.stringify(store));
     saved = true;
   } catch {
-    // Jika payload gambar >5MB, IndexedDB sudah menyimpan penuh; abaikan QuotaExceeded di localStorage
+    // Jika payload gambar >5MB, IndexedDB sudah menyimpan penuh
   }
   try {
     if (typeof BroadcastChannel !== "undefined") {
-      const bc = new BroadcastChannel("wadiweb_cat_tenant_sync");
+      const bc = new BroadcastChannel("wadiweb_cat_tenant_sync_v3");
       bc.postMessage({ slug, updatedAt: Date.now() });
       bc.close();
     }
@@ -174,7 +166,7 @@ export async function saveTenantStoreAsync(store, slug = store?.branding?.slug |
 
 export function subscribeTenantSync(onChange) {
   if (typeof BroadcastChannel !== "undefined") {
-    const bc = new BroadcastChannel("wadiweb_cat_tenant_sync");
+    const bc = new BroadcastChannel("wadiweb_cat_tenant_sync_v3");
     bc.onmessage = () => onChange();
   }
   if (typeof window !== "undefined") {
@@ -182,7 +174,65 @@ export function subscribeTenantSync(onChange) {
   }
 }
 
-export function scoreClientExam(questions, answersMap, passingGrade = 65) {
+/* =========================================================
+   AUTO SHUFFLE (ACAK URUTAN SOAL + ACAK PILIHAN GANDA)
+   ========================================================= */
+function shuffleArray(list, rng = Math.random) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/**
+ * Menyiapkan paket soal per peserta:
+ * - Acak urutan soal otomatis (shuffleQuestions = true)
+ * - Acak urutan pilihan ganda A–E otomatis + remap answerIndex (shuffleOptions = true),
+ *   kecuali soal figural gambar-only di mana label A–E tercetak permanen di dalam gambar.
+ */
+export function prepareExamQuestions(questions, options = {}) {
+  const shuffleQuestions = options.shuffleQuestions !== false;
+  const shuffleOptions = options.shuffleOptions !== false;
+  const rng = options.rng || Math.random;
+
+  const cloned = (questions || []).map((q) => {
+    const opts = Array.isArray(q.options) ? [...q.options] : [];
+    const canShuffleOpts = shuffleOptions && !q.isImageOnlyOptions && opts.length >= 2;
+
+    if (!canShuffleOpts) {
+      return { ...q, options: opts };
+    }
+
+    const indexed = opts.map((text, origIdx) => ({ text, isCorrect: origIdx === q.answerIndex }));
+    const mixed = shuffleArray(indexed, rng);
+    const newAnswerIndex = mixed.findIndex((item) => item.isCorrect);
+
+    return {
+      ...q,
+      options: mixed.map((item) => item.text),
+      answerIndex: newAnswerIndex >= 0 ? newAnswerIndex : 0
+    };
+  });
+
+  return shuffleQuestions ? shuffleArray(cloned, rng) : cloned;
+}
+
+/* =========================================================
+   SISTEM PENILAIAN KUSTOM (POIN BENAR / SALAH / KOSONG)
+   ========================================================= */
+export function scoreClientExam(questions, answersMap, scoringOrPassing = DEFAULT_SCORING_CONFIG, passingGradeArg = null) {
+  // Kompatibel jika dipanggil dengan object scoring { pointsCorrect, pointsWrong, pointsEmpty }
+  const scoring =
+    typeof scoringOrPassing === "object" && scoringOrPassing !== null
+      ? {
+          pointsCorrect: Number(scoringOrPassing.pointsCorrect ?? 5),
+          pointsWrong: Number(scoringOrPassing.pointsWrong ?? 0),
+          pointsEmpty: Number(scoringOrPassing.pointsEmpty ?? 0)
+        }
+      : { ...DEFAULT_SCORING_CONFIG };
+
   let correct = 0;
   let answered = 0;
   for (const q of questions) {
@@ -192,16 +242,38 @@ export function scoreClientExam(questions, answersMap, passingGrade = 65) {
       if (selected === q.answerIndex) correct += 1;
     }
   }
+
   const total = questions.length;
+  const wrong = answered - correct;
+  const unanswered = total - answered;
+
+  const rawScore =
+    correct * scoring.pointsCorrect +
+    wrong * scoring.pointsWrong +
+    unanswered * scoring.pointsEmpty;
+  const totalScore = Math.round(rawScore * 100) / 100;
+  const maxScore = Math.round(total * scoring.pointsCorrect * 100) / 100;
   const score100 = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+  const passingGrade =
+    passingGradeArg !== null
+      ? Number(passingGradeArg)
+      : typeof scoringOrPassing === "number"
+        ? scoringOrPassing
+        : Math.round(maxScore * 0.65);
+
   return {
     total,
     answered,
-    unanswered: total - answered,
+    unanswered,
     correct,
-    wrong: answered - correct,
+    wrong,
+    scoring,
+    totalScore,
+    maxScore,
     score100,
-    passed: score100 >= passingGrade
+    passingGrade,
+    passed: totalScore >= passingGrade
   };
 }
 
@@ -210,12 +282,25 @@ export function validateExamAccessToken(exams, rawToken) {
   if (!clean) return { ok: false, error: "Token ujian wajib diisi." };
   const exam = exams.find((e) => String(e.token || "").trim().toUpperCase() === clean);
   if (!exam) return { ok: false, error: `Token "${clean}" tidak ditemukan. Hubungi admin bimbel.` };
-  if (!exam.isOpen) return { ok: false, error: `Sesi "${exam.title}" sedang ditutup oleh admin.` };
+  if (!exam.isOpen) return { ok: false, error: `Ujian "${exam.title}" sedang ditutup oleh admin.` };
   return { ok: true, exam };
 }
 
 export function buildClientResultsCsv(submissions) {
-  const header = ["Waktu Selesai", "No Peserta", "Nama Peserta", "Sesi Ujian", "Benar", "Salah", "Kosong", "Skor", "Status", "Pelanggaran"];
+  const header = [
+    "Waktu Selesai",
+    "No Peserta",
+    "Nama Peserta",
+    "Nama Ujian",
+    "Benar",
+    "Salah",
+    "Kosong",
+    "Skor Total",
+    "Skor Maks",
+    "Akurasi (%)",
+    "Status",
+    "Pelanggaran"
+  ];
   const rows = submissions.map((s) => [
     `"${s.finishedAt || "-"}"`,
     `"${s.participantCode || "-"}"`,
@@ -224,7 +309,9 @@ export function buildClientResultsCsv(submissions) {
     s.correct,
     s.wrong,
     s.unanswered,
-    s.score100,
+    s.totalScore ?? s.score100,
+    s.maxScore ?? 100,
+    `${s.score100}%`,
     `"${s.statusLabel}"`,
     `${s.violations}/${s.maxViolations}`
   ]);

@@ -33,6 +33,7 @@ import {
   INITIAL_CLIENT_EXAMS,
   INITIAL_CLIENT_QUESTIONS,
   resolveTenantPreset,
+  prepareExamQuestions,
   validateExamAccessToken,
   scoreClientExam,
   buildClientResultsCsv
@@ -277,36 +278,68 @@ assert.ok(adminHtml.includes("mobile-bottom-nav"), "Admin HTML harus memiliki bo
 assert.ok(adminCss.includes("overflow-x: clip"), "Admin CSS harus mencegah horizontal overflow");
 assert.ok(adminCss.includes(".mobile-bottom-nav"), "Admin CSS harus mengatur navigasi mobile");
 
-// 9. Validasi Portal CAT & Admin Mandiri Klien Bimbel Cakra Henta (cakrahenta.cat.wadiweb.my.id)
+// 9. Validasi Portal CAT & Admin Mandiri Klien Bimbel Cakra Henta (Create Ujian + Bobot Nilai + Auto-Acak)
 assert.equal(resolveTenantPreset("cakrahenta.cat.wadiweb.my.id").name, "Bimbel Cakra Henta");
 assert.equal(TENANT_PRESETS.cakrahenta.adminPassword, "cakra2026");
-assert.equal(INITIAL_CLIENT_QUESTIONS.length, 0, "Bank soal awal Cakra Henta harus KOSONG (0 soal) siap import .docx");
+assert.equal(INITIAL_CLIENT_EXAMS.length, 0, "Daftar ujian awal Cakra Henta harus KOSONG (0 ujian)");
+assert.equal(INITIAL_CLIENT_QUESTIONS.length, 0, "Bank soal awal Cakra Henta harus KOSONG (0 soal)");
 
-const tokOk = validateExamAccessToken(INITIAL_CLIENT_EXAMS, "cakra26");
-assert.equal(tokOk.ok, true, "Token CAKRA26 harus valid case-insensitive");
-const tokBad = validateExamAccessToken(INITIAL_CLIENT_EXAMS, "SALAH");
-assert.equal(tokBad.ok, false, "Token salah harus ditolak");
+const mockExams = [{ id: "e1", title: "TO AKPOL", token: "AKPOL26", isOpen: true }];
+assert.equal(validateExamAccessToken(mockExams, "akpol26").ok, true, "Token ujian harus valid case-insensitive");
+assert.equal(validateExamAccessToken(mockExams, "SALAH").ok, false, "Token salah harus ditolak");
 
-const sampleQs = [
-  { id: "s1", answerIndex: 1 },
-  { id: "s2", answerIndex: 2 }
+// Validasi auto-acak urutan soal + auto-acak pilihan ganda (kunci jawaban tetap akurat!) + proteksi soal gambar-only
+const origQs = [
+  { id: "q1", question: "1+1", options: ["1", "2", "3", "4"], answerIndex: 1, isImageOnlyOptions: false },
+  { id: "q2", question: "2+2", options: ["2", "3", "4", "5"], answerIndex: 2, isImageOnlyOptions: false },
+  { id: "q3", question: "Gambar", options: ["Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D", "Pilihan E"], answerIndex: 3, isImageOnlyOptions: true }
 ];
-const clientScore = scoreClientExam(sampleQs, { s1: 1, s2: 2 }, 65);
-assert.equal(clientScore.score100, 100);
-assert.equal(clientScore.passed, true);
+let seed = 0.73;
+const detRng = () => {
+  seed = (seed * 9301 + 49297) % 233280;
+  return seed / 233280;
+};
+const prepared = prepareExamQuestions(origQs, { shuffleQuestions: true, shuffleOptions: true, rng: detRng });
+assert.equal(prepared.length, 3);
+const p1 = prepared.find((q) => q.id === "q1");
+const p2 = prepared.find((q) => q.id === "q2");
+const p3 = prepared.find((q) => q.id === "q3");
+assert.equal(p1.options[p1.answerIndex], "2", "Acak opsi harus tetap menjaga kunci jawaban benar untuk q1");
+assert.equal(p2.options[p2.answerIndex], "4", "Acak opsi harus tetap menjaga kunci jawaban benar untuk q2");
+assert.equal(p3.answerIndex, 3, "Soal gambar-only (Pilihan A-E di gambar) tidak boleh mengacak indeks kunci");
+assert.deepEqual(p3.options, origQs[2].options);
+
+// Validasi sistem penilaian kustom (Benar +4, Salah -1, Kosong 0)
+const customScore = scoreClientExam(
+  prepared,
+  {
+    q1: p1.answerIndex,                         // benar (+4)
+    q2: (p2.answerIndex + 1) % p2.options.length // salah (-1)
+    // q3 kosong (0)
+  },
+  { pointsCorrect: 4, pointsWrong: -1, pointsEmpty: 0 },
+  2
+);
+assert.equal(customScore.correct, 1);
+assert.equal(customScore.wrong, 1);
+assert.equal(customScore.unanswered, 1);
+assert.equal(customScore.totalScore, 3);
+assert.equal(customScore.maxScore, 12);
+assert.equal(customScore.passed, true);
 
 const clientCsv = buildClientResultsCsv([
-  { finishedAt: "11/12/2026", participantCode: "CH-001", participantName: "Andi", examTitle: "Batch 1", correct: 8, wrong: 0, unanswered: 0, score100: 100, statusLabel: "Lulus", violations: 0, maxViolations: 3 }
+  { finishedAt: "11/12/2026", participantCode: "CH-001", participantName: "Andi", examTitle: "TO AKPOL", correct: 8, wrong: 1, unanswered: 1, totalScore: 31, maxScore: 40, score100: 80, statusLabel: "Lulus", violations: 0, maxViolations: 3 }
 ]);
-assert.ok(clientCsv.includes("CH-001") && clientCsv.includes("Andi"));
+assert.ok(clientCsv.includes("CH-001") && clientCsv.includes("31"));
 
 const clientHtml = fs.readFileSync(new URL("./client/index.html", import.meta.url), "utf8");
 const clientAdminHtml = fs.readFileSync(new URL("./client/admin/index.html", import.meta.url), "utf8");
 assert.ok(clientHtml.includes("Bimbel Cakra Henta"), "Portal siswa harus khusus branding Bimbel Cakra Henta");
-assert.ok(clientHtml.includes("exam-submit-modal"), "Portal siswa harus memakai custom in-DOM submit modal (aman di fullscreen)");
+assert.ok(clientHtml.includes("exam-submit-modal"), "Portal siswa harus memakai custom in-DOM submit modal");
 assert.ok(clientHtml.includes("q-image-slot") && clientHtml.includes("q-table-slot"), "Portal siswa harus mendukung soal bergambar & tabel data");
-assert.ok(clientAdminHtml.includes("Admin Panel Bimbel Cakra Henta"), "Klien harus memiliki panel admin sendiri di /admin/");
-assert.ok(clientAdminHtml.includes("import-docx-modal"), "Panel admin klien harus memiliki modal import Word (.docx + KJ)");
+assert.ok(clientAdminHtml.includes("create-exam-modal"), "Panel admin klien harus memiliki modal Create Ujian terpadu");
+assert.ok(clientAdminHtml.includes("ce-pts-correct") && clientAdminHtml.includes("ce-pts-wrong"), "Create Ujian harus bisa atur poin Benar/Salah/Kosong");
+assert.ok(clientAdminHtml.includes("ce-shuffle-q") && clientAdminHtml.includes("ce-shuffle-opt"), "Create Ujian harus punya acak soal & acak pilihan ganda otomatis");
 assert.ok(fs.existsSync(new URL("./client/docxImporter.js", import.meta.url)), "Parser DOCX zero-dependency harus tersedia");
 
 console.log("ALL TESTS PASSED");

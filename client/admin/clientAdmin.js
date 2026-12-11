@@ -3,14 +3,16 @@ import {
   loadTenantStoreAsync,
   saveTenantStoreAsync,
   subscribeTenantSync,
-  buildClientResultsCsv
+  buildClientResultsCsv,
+  DEFAULT_SCORING_CONFIG
 } from "../sharedStore.js";
 import { importDocxPair } from "../docxImporter.js";
 
 const AUTH_SESSION_KEY = "wadiweb_client_admin_auth_v1";
 const LETTERS = ["A", "B", "C", "D", "E"];
 let store = null;
-let pendingImportResult = null;
+let parsedCreateQuestions = null;
+let activeBankExamId = "";
 let toastTimer = null;
 
 function showToast(msg) {
@@ -29,6 +31,15 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;");
 }
 
+function generateShortToken(prefix = "CH") {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = prefix;
+  for (let i = 0; i < 4; i += 1) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
 function renderMiniTableHtml(tableRows) {
   if (!Array.isArray(tableRows) || tableRows.length === 0) return "";
   return `
@@ -36,15 +47,22 @@ function renderMiniTableHtml(tableRows) {
       <table class="q-mini-table">
         <tbody>
           ${tableRows
-            .map(
-              (row) =>
-                `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`
-            )
+            .map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`)
             .join("")}
         </tbody>
       </table>
     </div>
   `;
+}
+
+function formatPts(n) {
+  const v = Number(n || 0);
+  return v > 0 ? `+${v}` : String(v);
+}
+
+function getAllQuestionsCount() {
+  if (!store) return 0;
+  return store.exams.reduce((sum, ex) => sum + (Array.isArray(ex.questions) ? ex.questions.length : 0), 0);
 }
 
 function applyBranding() {
@@ -68,7 +86,6 @@ function applyBranding() {
   document.getElementById("side-monogram").textContent = mono;
   document.getElementById("side-brand-name").textContent = b.name;
   document.getElementById("side-domain").textContent = b.subdomain;
-  document.getElementById("topbar-plan-badge").textContent = b.planBadge;
 
   document.getElementById("set-name").value = b.name;
   document.getElementById("set-sub").value = b.subtitle;
@@ -79,8 +96,8 @@ function applyBranding() {
 function switchView(viewId) {
   const titles = {
     dashboard: `Dashboard ${store?.branding?.name || "Bimbel"}`,
-    exams: "Jadwal & Token Ujian CAT",
-    questions: "Bank Soal Bimbel",
+    exams: "Buat & Kelola Ujian CAT",
+    questions: "Bank Soal per Ujian",
     results: "Rekap Nilai & Anti-Cheat",
     settings: "Branding & Pengaturan Portal"
   };
@@ -106,45 +123,65 @@ async function renderAll() {
   store = await loadTenantStoreAsync(resolveTenantPreset());
   applyBranding();
 
-  const totalQ = store.questions.length;
-  const totalRes = store.submissions.length;
+  const totalExams = store.exams.length;
   const openExams = store.exams.filter((e) => e.isOpen).length;
-  const avgScore =
+  const totalQ = getAllQuestionsCount();
+  const totalRes = store.submissions.length;
+  const avgAccuracy =
     totalRes > 0
       ? Math.round(store.submissions.reduce((sum, s) => sum + Number(s.score100 || 0), 0) / totalRes)
       : 0;
 
+  document.getElementById("nav-exam-count").textContent = String(totalExams);
   document.getElementById("nav-q-count").textContent = String(totalQ);
   document.getElementById("nav-res-count").textContent = String(totalRes);
 
-  const clearAllBtn = document.getElementById("btn-clear-all-q");
-  if (clearAllBtn) clearAllBtn.classList.toggle("hidden", totalQ === 0);
-
   // KPI
   document.getElementById("kpi-grid").innerHTML = `
-    <article class="kpi-card"><small>Sesi Ujian Terbuka</small><strong>${openExams} / ${store.exams.length}</strong><span>Siap diakses siswa</span></article>
-    <article class="kpi-card"><small>Total Bank Soal</small><strong>${totalQ} Soal</strong><span>${totalQ === 0 ? "Siap import Word (.docx)" : "Sinkron ke ruang CAT"}</span></article>
+    <article class="kpi-card"><small>Total Paket Ujian</small><strong>${openExams} / ${totalExams}</strong><span>Ujian terbuka untuk siswa</span></article>
+    <article class="kpi-card"><small>Total Bank Soal</small><strong>${totalQ} Soal</strong><span>${totalQ === 0 ? "Kosong • siap Create Ujian" : "Tersebar di seluruh ujian"}</span></article>
     <article class="kpi-card"><small>Peserta Selesai</small><strong>${totalRes} / 40</strong><span>Target uji coba batch 1</span></article>
-    <article class="kpi-card"><small>Rata-rata Skor</small><strong>${avgScore}</strong><span>Dari seluruh peserta masuk</span></article>
+    <article class="kpi-card"><small>Rata-rata Akurasi</small><strong>${avgAccuracy}%</strong><span>Dari seluruh peserta masuk</span></article>
   `;
 
-  // Dashboard active exam
-  const mainEx = store.exams[0];
-  document.getElementById("dash-active-exam").innerHTML = mainEx
-    ? `
-      <div class="exam-card">
-        <div class="panel-head" style="margin-bottom:0;">
-          <strong>${escapeHtml(mainEx.title)}</strong>
-          <span class="status-badge ${mainEx.isOpen ? "ok" : "err"}">${mainEx.isOpen ? "Dibuka" : "Ditutup"}</span>
+  // Dashboard active exams
+  const dashExamEl = document.getElementById("dash-active-exam");
+  dashExamEl.innerHTML =
+    totalExams > 0
+      ? store.exams
+          .slice(0, 3)
+          .map((ex) => {
+            const sc = ex.scoring || DEFAULT_SCORING_CONFIG;
+            const qCount = (ex.questions || []).length;
+            return `
+              <div class="exam-card" style="margin-bottom:0.65rem;">
+                <div class="panel-head" style="margin-bottom:0;">
+                  <strong>${escapeHtml(ex.title)}</strong>
+                  <span class="status-badge ${ex.isOpen ? "ok" : "err"}">${ex.isOpen ? "Terbuka" : "Ditutup"}</span>
+                </div>
+                <div class="token-box">
+                  <span>Token Masuk Siswa</span>
+                  <strong>${escapeHtml(ex.token)}</strong>
+                </div>
+                <div class="exam-meta-pills">
+                  <span class="meta-chip">${qCount} Soal</span>
+                  <span class="meta-chip">${ex.durationMinutes} mnt</span>
+                  <span class="meta-chip accent">Benar ${formatPts(sc.pointsCorrect)} / Salah ${formatPts(sc.pointsWrong)} / Kosong ${formatPts(sc.pointsEmpty)}</span>
+                  ${ex.shuffleQuestions !== false ? `<span class="meta-chip">Acak Soal ✓</span>` : ""}
+                  ${ex.shuffleOptions !== false ? `<span class="meta-chip">Acak Opsi ✓</span>` : ""}
+                </div>
+              </div>
+            `;
+          })
+          .join("")
+      : `
+        <div class="empty-state">
+          <strong style="display:block;color:var(--navy);margin-bottom:0.35rem;">Belum Ada Paket Ujian (Kosong)</strong>
+          <p style="margin-bottom:0.85rem;">Klik <strong>+ Buat Ujian Baru</strong> untuk mengatur bobot nilai Benar/Salah/Kosong, acak soal &amp; opsi otomatis, lalu langsung upload file Word Soal + KJ (<code>.docx</code>).</p>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-empty-create-exam">+ Buat Ujian Pertama</button>
         </div>
-        <div class="token-box">
-          <span>Token Masuk Siswa</span>
-          <strong>${escapeHtml(mainEx.token)}</strong>
-        </div>
-        <small style="color:var(--text-muted)">Durasi ${mainEx.durationMinutes} menit • Ambang lulus ${mainEx.passingGrade} • Strict Mode ${mainEx.maxViolations}x lock</small>
-      </div>
-    `
-    : `<div class="empty-state">Belum ada sesi ujian.</div>`;
+      `;
+  document.getElementById("btn-empty-create-exam")?.addEventListener("click", () => openCreateExamModal());
 
   // Dashboard recent submissions
   document.getElementById("dash-recent-results").innerHTML =
@@ -156,53 +193,85 @@ async function renderAll() {
               <div class="exam-card" style="margin-bottom:0.55rem;">
                 <div class="panel-head" style="margin-bottom:0;">
                   <div><strong>${escapeHtml(s.participantName)}</strong> <small>(${escapeHtml(s.participantCode)})</small></div>
-                  <span class="status-badge ${s.passed ? "ok" : "err"}">Skor ${s.score100}</span>
+                  <span class="status-badge ${s.passed ? "ok" : "err"}">Skor ${s.totalScore ?? s.score100} / ${s.maxScore ?? 100}</span>
                 </div>
-                <small style="color:var(--text-muted)">${escapeHtml(s.finishedAt)} • Pelanggaran: ${s.violations}/${s.maxViolations}</small>
+                <small style="color:var(--text-muted)">${escapeHtml(s.examTitle)} • ${escapeHtml(s.finishedAt)} • Pelanggaran: ${s.violations}/${s.maxViolations}</small>
               </div>
             `
           )
           .join("")
-      : `<div class="empty-state">Belum ada peserta selesai. Import bank soal via <strong>Bank Soal → Import Word (.docx + KJ)</strong> lalu uji di Portal Siswa.</div>`;
+      : `<div class="empty-state">Belum ada hasil ujian peserta masuk.</div>`;
 
-  // Exams list
-  document.getElementById("exams-grid").innerHTML = store.exams
-    .map(
-      (ex) => `
-        <article class="exam-card">
-          <div class="panel-head" style="margin-bottom:0;">
-            <div>
-              <strong>${escapeHtml(ex.title)}</strong>
-              <small style="display:block;color:var(--text-muted)">${escapeHtml(ex.category || "CAT Terpadu")}</small>
-            </div>
-            <span class="status-badge ${ex.isOpen ? "ok" : "err"}">${ex.isOpen ? "Terbuka" : "Ditutup"}</span>
-          </div>
-          <div class="token-box">
-            <span>Token Akses</span>
-            <strong>${escapeHtml(ex.token)}</strong>
-          </div>
-          <small style="color:var(--text-muted)">Durasi: ${ex.durationMinutes} mnt • Lulus: ${ex.passingGrade} • Strict Lock: ${ex.maxViolations}x</small>
-          <div class="toolbar-row">
-            <button type="button" class="btn btn-outline btn-sm" data-copy="${escapeHtml(ex.token)}">Salin Token</button>
-            <button type="button" class="btn btn-primary btn-sm" data-toggle-exam="${ex.id}">
-              ${ex.isOpen ? "Tutup Sesi" : "Buka Sesi"}
-            </button>
-          </div>
-        </article>
-      `
-    )
-    .join("");
+  // Exams management view
+  const examsGrid = document.getElementById("exams-grid");
+  examsGrid.innerHTML =
+    totalExams > 0
+      ? store.exams
+          .map((ex) => {
+            const sc = ex.scoring || DEFAULT_SCORING_CONFIG;
+            const qCount = (ex.questions || []).length;
+            const maxPts = Math.round(qCount * sc.pointsCorrect * 100) / 100;
+            return `
+              <article class="exam-card">
+                <div class="panel-head" style="margin-bottom:0;">
+                  <div>
+                    <strong>${escapeHtml(ex.title)}</strong>
+                    <small style="display:block;color:var(--text-muted)">${qCount} Soal • Skor Maks: ${maxPts} • Lulus ≥ ${ex.passingGrade}</small>
+                  </div>
+                  <span class="status-badge ${ex.isOpen ? "ok" : "err"}">${ex.isOpen ? "Terbuka" : "Ditutup"}</span>
+                </div>
 
-  // Dynamic category filter options
-  const catFilterEl = document.getElementById("q-filter-cat");
-  const prevCat = catFilterEl.value || "all";
-  const uniqueCats = [...new Set(store.questions.map((q) => q.category).filter(Boolean))];
-  catFilterEl.innerHTML =
-    `<option value="all">Semua Kategori (${totalQ})</option>` +
-    uniqueCats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
-  catFilterEl.value = uniqueCats.includes(prevCat) ? prevCat : "all";
+                <div class="token-box">
+                  <span>Token Masuk</span>
+                  <strong>${escapeHtml(ex.token)}</strong>
+                </div>
 
-  renderQuestionsListOnly();
+                <div class="exam-meta-pills">
+                  <span class="meta-chip accent">Benar: ${formatPts(sc.pointsCorrect)}</span>
+                  <span class="meta-chip">Salah: ${formatPts(sc.pointsWrong)}</span>
+                  <span class="meta-chip">Kosong: ${formatPts(sc.pointsEmpty)}</span>
+                  <span class="meta-chip">Durasi: ${ex.durationMinutes} mnt</span>
+                  <span class="meta-chip">${ex.shuffleQuestions !== false ? "Acak Soal ✓" : "Urutan Tetap"}</span>
+                  <span class="meta-chip">${ex.shuffleOptions !== false ? "Acak Opsi ✓" : "Opsi Tetap"}</span>
+                  <span class="meta-chip">${ex.strictMode ? `Strict ${ex.maxViolations}x` : "Standar"}</span>
+                </div>
+
+                <div class="toolbar-row">
+                  <button type="button" class="btn btn-outline btn-sm" data-copy="${escapeHtml(ex.token)}">Salin Token</button>
+                  <button type="button" class="btn btn-outline btn-sm" data-inspect-exam-q="${ex.id}">Lihat Soal (${qCount})</button>
+                  <button type="button" class="btn btn-outline btn-sm" data-edit-exam="${ex.id}">Edit / Import</button>
+                  <button type="button" class="btn btn-primary btn-sm" data-toggle-exam="${ex.id}">${ex.isOpen ? "Tutup" : "Buka"}</button>
+                  <button type="button" class="btn btn-danger-soft btn-sm" data-delete-exam="${ex.id}">Hapus</button>
+                </div>
+              </article>
+            `;
+          })
+          .join("")
+      : `
+        <div class="empty-state">
+          <strong style="display:block;color:var(--navy);margin-bottom:0.35rem;">Belum Ada Ujian Dibuat</strong>
+          <p style="margin-bottom:0.85rem;">Buat ujian pertama Anda, atur poin Benar/Salah/Kosong, lalu unggah file Word Soal + KJ (<code>.docx</code>).</p>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-empty-exams-create">+ Buat Ujian Baru</button>
+        </div>
+      `;
+  document.getElementById("btn-empty-exams-create")?.addEventListener("click", () => openCreateExamModal());
+
+  // Bank Soal Exam Selector
+  const examSel = document.getElementById("q-exam-select");
+  if (store.exams.length === 0) {
+    activeBankExamId = "";
+    examSel.innerHTML = `<option value="">Belum ada ujian</option>`;
+  } else {
+    if (!store.exams.some((e) => e.id === activeBankExamId)) {
+      activeBankExamId = store.exams[0].id;
+    }
+    examSel.innerHTML = store.exams
+      .map((ex) => `<option value="${ex.id}">${escapeHtml(ex.title)} (${(ex.questions || []).length} Soal)</option>`)
+      .join("");
+    examSel.value = activeBankExamId;
+  }
+
+  renderQuestionsView();
 
   // Results table
   document.getElementById("results-tbody").innerHTML = store.submissions.length
@@ -214,137 +283,226 @@ async function renderAll() {
               <td><strong>${escapeHtml(s.participantName)}</strong><br/><small>${escapeHtml(s.participantCode)}</small></td>
               <td>${escapeHtml(s.examTitle)}</td>
               <td>${s.correct} / ${s.wrong} / ${s.unanswered}</td>
-              <td><strong>${s.score100}</strong></td>
+              <td><strong>${s.totalScore ?? s.score100}</strong> <small style="color:var(--text-muted)">/ ${s.maxScore ?? 100}</small></td>
+              <td>${s.score100}%</td>
               <td><span class="status-badge ${s.violations >= s.maxViolations ? "err" : s.violations > 0 ? "trial" : "ok"}">${s.violations}/${s.maxViolations}</span></td>
               <td><span class="status-badge ${s.passed ? "ok" : "err"}">${escapeHtml(s.statusLabel)}</span></td>
             </tr>
           `
         )
         .join("")
-    : `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Belum ada data hasil ujian peserta.</td></tr>`;
+    : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Belum ada data hasil ujian peserta.</td></tr>`;
 }
 
-function renderQuestionsListOnly() {
-  if (!store) return;
-  const catFilter = document.getElementById("q-filter-cat").value;
-  const filteredQ = store.questions.filter((q) => catFilter === "all" || q.category === catFilter);
-
+function renderQuestionsView() {
   const listEl = document.getElementById("questions-list");
-  if (store.questions.length === 0) {
+  const catFilterEl = document.getElementById("q-filter-cat");
+  const clearBtn = document.getElementById("btn-clear-exam-q");
+  const addManualBtn = document.getElementById("btn-open-q-modal");
+
+  const activeExam = store?.exams.find((e) => e.id === activeBankExamId);
+  if (!activeExam) {
+    clearBtn.classList.add("hidden");
+    addManualBtn.disabled = true;
+    catFilterEl.innerHTML = `<option value="all">Semua Sub-Materi</option>`;
     listEl.innerHTML = `
       <div class="empty-state">
-        <strong style="display:block;font-size:0.96rem;color:var(--navy);margin-bottom:0.35rem;">Bank Soal Masih Kosong (0 Soal)</strong>
-        <p style="margin-bottom:0.85rem;">Silakan import file Word Soal + Kunci Jawaban (<code>.docx</code>) milik Bimbel Cakra Henta atau tambahkan soal manual.</p>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-empty-open-import">📥 Import Bank Soal (.docx + KJ)</button>
+        <strong style="display:block;color:var(--navy);margin-bottom:0.35rem;">Bank Soal Kosong (0 Ujian)</strong>
+        <p style="margin-bottom:0.85rem;">Buat ujian terlebih dahulu melalui <strong>+ Buat Ujian Baru</strong> untuk mengunggah file Word Soal + KJ.</p>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-empty-q-create">+ Buat Ujian Baru</button>
       </div>
     `;
-    document.getElementById("btn-empty-open-import")?.addEventListener("click", openImportModal);
+    document.getElementById("btn-empty-q-create")?.addEventListener("click", () => openCreateExamModal());
     return;
   }
 
-  listEl.innerHTML = filteredQ.length
-    ? filteredQ
-        .map(
-          (q, idx) => `
-            <article class="q-card">
-              <div class="panel-head" style="margin-bottom:0;">
-                <div>
-                  <span class="status-badge trial">${escapeHtml(q.category)}</span>
-                  <strong>Soal #${idx + 1}</strong>
-                  ${q.imageDataUrl ? `<span class="status-badge ok" style="margin-left:0.35rem;">Bergambar</span>` : ""}
-                </div>
-                <button type="button" class="btn btn-danger-soft btn-sm" data-del-q="${q.id}">Hapus</button>
-              </div>
-              <p style="white-space:pre-line;">${escapeHtml(q.question)}</p>
-              ${renderMiniTableHtml(q.tableRows)}
-              ${q.imageDataUrl ? `<img src="${q.imageDataUrl}" alt="Gambar Soal #${idx + 1}" class="q-media-img" loading="lazy" />` : ""}
-              <div class="q-opts">
-                ${q.options
-                  .map(
-                    (o, i) => `<div class="q-opt ${i === q.answerIndex ? "correct" : ""}">${LETTERS[i]}. ${escapeHtml(o)}</div>`
-                  )
-                  .join("")}
-              </div>
-              ${q.explanation ? `<small style="color:var(--text-muted)"><strong>Pembahasan:</strong> ${escapeHtml(q.explanation)}</small>` : ""}
-            </article>
-          `
-        )
-        .join("")
-    : `<div class="empty-state">Tidak ada soal untuk kategori ini.</div>`;
+  addManualBtn.disabled = false;
+  const qs = activeExam.questions || [];
+  clearBtn.classList.toggle("hidden", qs.length === 0);
+
+  const prevCat = catFilterEl.value || "all";
+  const uniqueCats = [...new Set(qs.map((q) => q.category).filter(Boolean))];
+  catFilterEl.innerHTML =
+    `<option value="all">Semua Sub-Materi (${qs.length})</option>` +
+    uniqueCats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+  catFilterEl.value = uniqueCats.includes(prevCat) ? prevCat : "all";
+
+  const selectedCat = catFilterEl.value;
+  const filtered = qs.filter((q) => selectedCat === "all" || q.category === selectedCat);
+
+  if (qs.length === 0) {
+    listEl.innerHTML = `
+      <div class="empty-state">
+        <p style="margin-bottom:0.85rem;">Ujian <strong>${escapeHtml(activeExam.title)}</strong> belum memiliki soal.</p>
+        <button type="button" class="btn btn-primary btn-sm" data-edit-exam="${activeExam.id}">📥 Upload Soal + KJ (.docx)</button>
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = filtered
+    .map(
+      (q, idx) => `
+        <article class="q-card">
+          <div class="panel-head" style="margin-bottom:0;">
+            <div>
+              <span class="status-badge trial">${escapeHtml(q.category)}</span>
+              <strong>Soal #${idx + 1}</strong>
+              ${q.imageDataUrl ? `<span class="status-badge ok" style="margin-left:0.35rem;">Bergambar</span>` : ""}
+            </div>
+            <button type="button" class="btn btn-danger-soft btn-sm" data-del-q="${q.id}">Hapus</button>
+          </div>
+          <p style="white-space:pre-line;">${escapeHtml(q.question)}</p>
+          ${renderMiniTableHtml(q.tableRows)}
+          ${q.imageDataUrl ? `<img src="${q.imageDataUrl}" alt="Gambar Soal #${idx + 1}" class="q-media-img" loading="lazy" />` : ""}
+          <div class="q-opts">
+            ${q.options
+              .map((o, i) => `<div class="q-opt ${i === q.answerIndex ? "correct" : ""}">${LETTERS[i]}. ${escapeHtml(o)}</div>`)
+              .join("")}
+          </div>
+          ${q.explanation ? `<small style="color:var(--text-muted)"><strong>Pembahasan:</strong> ${escapeHtml(q.explanation)}</small>` : ""}
+        </article>
+      `
+    )
+    .join("");
 }
 
 /* =========================================================
-   DOCX IMPORTER WORKFLOW
+   CREATE / EDIT EXAM MODAL + LIVE DOCX PARSER + SCORING HINT
    ========================================================= */
-function openImportModal() {
-  pendingImportResult = null;
-  document.getElementById("import-docx-form").reset();
-  document.getElementById("imp-error-box").classList.add("hidden");
-  document.getElementById("imp-preview-panel").classList.add("hidden");
-  document.getElementById("btn-confirm-import").disabled = true;
-  document.getElementById("import-docx-modal").classList.remove("hidden");
+function updateScoreCalcHint() {
+  const ptsC = Number(document.getElementById("ce-pts-correct").value) || 0;
+  const ptsW = Number(document.getElementById("ce-pts-wrong").value) || 0;
+  const ptsE = Number(document.getElementById("ce-pts-empty").value) || 0;
+  const editId = document.getElementById("ce-edit-id").value;
+  const existingExam = editId ? store?.exams.find((e) => e.id === editId) : null;
+  const qCount = parsedCreateQuestions
+    ? parsedCreateQuestions.questions.length
+    : existingExam
+      ? (existingExam.questions || []).length
+      : 0;
+
+  const hintEl = document.getElementById("ce-score-calc-hint");
+  if (qCount > 0) {
+    const maxScore = Math.round(qCount * ptsC * 100) / 100;
+    const suggestedPass = Math.round(maxScore * 0.65);
+    hintEl.innerHTML = `Skala: Benar <strong>${formatPts(ptsC)}</strong> • Salah <strong>${formatPts(ptsW)}</strong> • Kosong <strong>${formatPts(ptsE)}</strong> — Dengan <strong>${qCount} soal</strong>, Skor Maksimal = <strong>${maxScore}</strong> (saran ambang lulus 65%: <strong>${suggestedPass}</strong>).`;
+  } else {
+    hintEl.innerHTML = `Skala: Benar <strong>${formatPts(ptsC)}</strong> • Salah <strong>${formatPts(ptsW)}</strong> • Kosong <strong>${formatPts(ptsE)}</strong>. Upload file Soal (.docx) di bawah untuk hitung skor maksimal otomatis.`;
+  }
 }
 
-async function runImportPreview() {
-  const soalInput = document.getElementById("imp-soal-file");
-  const kjInput = document.getElementById("imp-kj-file");
-  const errBox = document.getElementById("imp-error-box");
-  const previewPanel = document.getElementById("imp-preview-panel");
-  const confirmBtn = document.getElementById("btn-confirm-import");
+function openCreateExamModal(editExamId = null) {
+  parsedCreateQuestions = null;
+  const form = document.getElementById("create-exam-form");
+  form.reset();
+  document.getElementById("ce-error-box").classList.add("hidden");
+  document.getElementById("ce-preview-panel").classList.add("hidden");
+
+  if (editExamId) {
+    const ex = store.exams.find((e) => e.id === editExamId);
+    if (!ex) return;
+    const sc = ex.scoring || DEFAULT_SCORING_CONFIG;
+    document.getElementById("create-exam-title").textContent = `Edit Ujian — ${ex.title}`;
+    document.getElementById("ce-edit-id").value = ex.id;
+    document.getElementById("ce-title").value = ex.title;
+    document.getElementById("ce-token").value = ex.token;
+    document.getElementById("ce-duration").value = ex.durationMinutes;
+    document.getElementById("ce-max-viol").value = ex.maxViolations;
+    document.getElementById("ce-pts-correct").value = sc.pointsCorrect;
+    document.getElementById("ce-pts-wrong").value = sc.pointsWrong;
+    document.getElementById("ce-pts-empty").value = sc.pointsEmpty;
+    document.getElementById("ce-passing").value = ex.passingGrade;
+    document.getElementById("ce-shuffle-q").checked = ex.shuffleQuestions !== false;
+    document.getElementById("ce-shuffle-opt").checked = ex.shuffleOptions !== false;
+    document.getElementById("ce-strict-mode").checked = ex.strictMode !== false;
+    document.getElementById("btn-submit-create-exam").textContent = "Simpan Perubahan Ujian";
+  } else {
+    document.getElementById("create-exam-title").textContent = "Buat Ujian Baru (Soal + KJ & Bobot Nilai)";
+    document.getElementById("ce-edit-id").value = "";
+    document.getElementById("ce-token").value = generateShortToken("CH");
+    document.getElementById("ce-duration").value = 60;
+    document.getElementById("ce-max-viol").value = 3;
+    document.getElementById("ce-pts-correct").value = 5;
+    document.getElementById("ce-pts-wrong").value = 0;
+    document.getElementById("ce-pts-empty").value = 0;
+    document.getElementById("ce-passing").value = 65;
+    document.getElementById("ce-shuffle-q").checked = true;
+    document.getElementById("ce-shuffle-opt").checked = true;
+    document.getElementById("ce-strict-mode").checked = true;
+    document.getElementById("btn-submit-create-exam").textContent = "Buat Ujian & Simpan Soal";
+  }
+
+  updateScoreCalcHint();
+  document.getElementById("create-exam-modal").classList.remove("hidden");
+}
+
+async function previewExamDocxUpload() {
+  const soalInput = document.getElementById("ce-soal-file");
+  const kjInput = document.getElementById("ce-kj-file");
+  const errBox = document.getElementById("ce-error-box");
+  const previewPanel = document.getElementById("ce-preview-panel");
 
   const soalFile = soalInput.files?.[0];
   if (!soalFile) {
-    pendingImportResult = null;
+    parsedCreateQuestions = null;
     previewPanel.classList.add("hidden");
-    confirmBtn.disabled = true;
+    updateScoreCalcHint();
     return;
   }
 
   errBox.classList.add("hidden");
-  confirmBtn.disabled = true;
-
   try {
     const soalBuf = await soalFile.arrayBuffer();
     const kjFile = kjInput.files?.[0];
     const kjBuf = kjFile ? await kjFile.arrayBuffer() : null;
-    const defaultCat = document.getElementById("imp-default-cat").value.trim() || "TIU";
+    const defaultCat = document.getElementById("ce-default-cat").value.trim() || "TIU";
 
-    const result = await importDocxPair(soalBuf, kjBuf, { defaultCategory: defaultCat });
-    if (result.questions.length === 0) {
-      throw new Error("Tidak ada soal bernomor (1., 2., ...) dengan opsi A–E yang terdeteksi di file Soal.");
+    const res = await importDocxPair(soalBuf, kjBuf, { defaultCategory: defaultCat });
+    if (res.questions.length === 0) {
+      throw new Error("Tidak ada soal bernomor (1., 2., ...) yang terdeteksi di file Soal.");
     }
 
-    pendingImportResult = result;
-    const st = result.stats;
-    const keyMismatch = kjFile && st.matchedKeys !== st.totalQuestions;
+    parsedCreateQuestions = res;
 
-    document.getElementById("imp-stats-bar").innerHTML = `
-      <span class="import-stat-chip ok">✓ ${st.totalQuestions} Soal Terdeteksi</span>
+    // Auto-isi saran nama ujian dari nama file jika masih kosong
+    const titleInput = document.getElementById("ce-title");
+    if (!titleInput.value.trim()) {
+      titleInput.value = soalFile.name.replace(/\.docx$/i, "").replace(/[_-]+/g, " ").trim();
+    }
+
+    // Auto-hitung ambang lulus 65% dari skor maksimal
+    const ptsC = Number(document.getElementById("ce-pts-correct").value) || 5;
+    document.getElementById("ce-passing").value = String(Math.round(res.questions.length * ptsC * 0.65));
+    updateScoreCalcHint();
+
+    const st = res.stats;
+    const keyMismatch = kjFile && st.matchedKeys !== st.totalQuestions;
+    document.getElementById("ce-stats-bar").innerHTML = `
+      <span class="import-stat-chip ok">✓ ${st.totalQuestions} Soal Siap</span>
       <span class="import-stat-chip ${kjFile ? (keyMismatch ? "warn" : "ok") : "warn"}">
-        ${kjFile ? `Kunci Cocok: ${st.matchedKeys}/${st.totalQuestions}` : "Tanpa File KJ (Default Kunci A)"}
+        ${kjFile ? `KJ Cocok: ${st.matchedKeys}/${st.totalQuestions}` : "Tanpa File KJ"}
       </span>
       <span class="import-stat-chip">${st.categories.length} Sub-Materi</span>
-      ${st.imageQuestions > 0 ? `<span class="import-stat-chip ok">${st.imageQuestions} Soal Gambar</span>` : ""}
-      ${st.tableQuestions > 0 ? `<span class="import-stat-chip ok">${st.tableQuestions} Tabel Data</span>` : ""}
+      ${st.imageQuestions > 0 ? `<span class="import-stat-chip ok">${st.imageQuestions} Gambar Figural</span>` : ""}
+      ${st.tableQuestions > 0 ? `<span class="import-stat-chip ok">${st.tableQuestions} Tabel</span>` : ""}
     `;
 
-    document.getElementById("imp-preview-list").innerHTML = result.questions
-      .slice(0, 4)
+    document.getElementById("ce-preview-list").innerHTML = res.questions
+      .slice(0, 3)
       .map(
         (q, i) => `
           <div class="import-preview-item">
             <div><strong>#${i + 1} [${escapeHtml(q.category)}]</strong> • Kunci: <strong>${LETTERS[q.answerIndex]}</strong> ${q.imageDataUrl ? "• [Gambar]" : ""}</div>
-            <div style="margin-top:0.2rem;color:var(--text-muted)">${escapeHtml(q.question.slice(0, 120))}${q.question.length > 120 ? "..." : ""}</div>
-            ${q.explanation ? `<div style="margin-top:0.15rem;color:#15803d;">Pembahasan: ${escapeHtml(q.explanation.slice(0, 100))}</div>` : ""}
+            <div style="margin-top:0.2rem;color:var(--text-muted)">${escapeHtml(q.question.slice(0, 115))}${q.question.length > 115 ? "..." : ""}</div>
           </div>
         `
       )
       .join("");
 
     previewPanel.classList.remove("hidden");
-    confirmBtn.disabled = false;
   } catch (err) {
-    pendingImportResult = null;
+    parsedCreateQuestions = null;
     previewPanel.classList.add("hidden");
     errBox.textContent = `Gagal membaca file .docx: ${err.message}`;
     errBox.classList.remove("hidden");
@@ -402,6 +560,18 @@ async function init() {
       showToast(`Token ${val} disalin!`);
       return;
     }
+    const inspBtn = e.target.closest("[data-inspect-exam-q]");
+    if (inspBtn) {
+      activeBankExamId = inspBtn.getAttribute("data-inspect-exam-q");
+      switchView("questions");
+      await renderAll();
+      return;
+    }
+    const editExamBtn = e.target.closest("[data-edit-exam]");
+    if (editExamBtn) {
+      openCreateExamModal(editExamBtn.getAttribute("data-edit-exam"));
+      return;
+    }
     const togBtn = e.target.closest("[data-toggle-exam]");
     if (togBtn) {
       const ex = store.exams.find((x) => x.id === togBtn.getAttribute("data-toggle-exam"));
@@ -409,104 +579,163 @@ async function init() {
         ex.isOpen = !ex.isOpen;
         await saveTenantStoreAsync(store);
         await renderAll();
-        showToast(`Sesi ${ex.isOpen ? "dibuka" : "ditutup"}.`);
+        showToast(`Ujian ${ex.isOpen ? "dibuka" : "ditutup"}.`);
       }
       return;
     }
-    const delBtn = e.target.closest("[data-del-q]");
-    if (delBtn) {
-      store.questions = store.questions.filter((q) => q.id !== delBtn.getAttribute("data-del-q"));
+    const delExamBtn = e.target.closest("[data-delete-exam]");
+    if (delExamBtn) {
+      const id = delExamBtn.getAttribute("data-delete-exam");
+      store.exams = store.exams.filter((x) => x.id !== id);
       await saveTenantStoreAsync(store);
       await renderAll();
-      showToast("Soal dihapus.");
+      showToast("Paket ujian dihapus.");
+      return;
+    }
+    const delQBtn = e.target.closest("[data-del-q]");
+    if (delQBtn) {
+      const ex = store.exams.find((x) => x.id === activeBankExamId);
+      if (ex) {
+        ex.questions = (ex.questions || []).filter((q) => q.id !== delQBtn.getAttribute("data-del-q"));
+        await saveTenantStoreAsync(store);
+        await renderAll();
+        showToast("Soal dihapus.");
+      }
     }
   });
 
   document.getElementById("btn-open-sidebar").addEventListener("click", () => setSidebarOpen(true));
   document.getElementById("btn-close-sidebar").addEventListener("click", () => setSidebarOpen(false));
   document.getElementById("sidebar-backdrop").addEventListener("click", () => setSidebarOpen(false));
-  document.getElementById("q-filter-cat").addEventListener("change", renderQuestionsListOnly);
 
-  document.getElementById("btn-open-exam-modal").addEventListener("click", () => {
-    document.getElementById("exam-modal").classList.remove("hidden");
+  document.getElementById("btn-topbar-create-exam").addEventListener("click", () => openCreateExamModal());
+  document.getElementById("btn-dash-create-exam").addEventListener("click", () => openCreateExamModal());
+  document.getElementById("btn-open-exam-modal").addEventListener("click", () => openCreateExamModal());
+  document.getElementById("btn-gen-token").addEventListener("click", () => {
+    document.getElementById("ce-token").value = generateShortToken("CH");
   });
-  document.getElementById("btn-open-q-modal").addEventListener("click", () => {
-    document.getElementById("question-modal").classList.remove("hidden");
+
+  ["ce-pts-correct", "ce-pts-wrong", "ce-pts-empty"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", updateScoreCalcHint);
   });
-  document.getElementById("btn-open-import-modal").addEventListener("click", openImportModal);
 
-  document.getElementById("imp-soal-file").addEventListener("change", runImportPreview);
-  document.getElementById("imp-kj-file").addEventListener("change", runImportPreview);
-  document.getElementById("imp-default-cat").addEventListener("change", runImportPreview);
+  document.getElementById("ce-soal-file").addEventListener("change", previewExamDocxUpload);
+  document.getElementById("ce-kj-file").addEventListener("change", previewExamDocxUpload);
+  document.getElementById("ce-default-cat").addEventListener("change", previewExamDocxUpload);
 
-  document.getElementById("import-docx-form").addEventListener("submit", async (e) => {
+  document.getElementById("create-exam-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!pendingImportResult || pendingImportResult.questions.length === 0) return;
+    const editId = document.getElementById("ce-edit-id").value;
+    const title = document.getElementById("ce-title").value.trim();
+    const token = document.getElementById("ce-token").value.trim().toUpperCase();
+    const durationMinutes = Number(document.getElementById("ce-duration").value) || 60;
+    const maxViolations = Number(document.getElementById("ce-max-viol").value) || 3;
+    const scoring = {
+      pointsCorrect: Number(document.getElementById("ce-pts-correct").value) || 5,
+      pointsWrong: Number(document.getElementById("ce-pts-wrong").value) || 0,
+      pointsEmpty: Number(document.getElementById("ce-pts-empty").value) || 0
+    };
+    const passingGrade = Number(document.getElementById("ce-passing").value) || 0;
+    const shuffleQuestions = document.getElementById("ce-shuffle-q").checked;
+    const shuffleOptions = document.getElementById("ce-shuffle-opt").checked;
+    const strictMode = document.getElementById("ce-strict-mode").checked;
 
-    const mode = document.getElementById("imp-mode").value;
-    if (mode === "replace") {
-      store.questions = [...pendingImportResult.questions];
+    if (!title || !token) return;
+
+    if (editId) {
+      const target = store.exams.find((x) => x.id === editId);
+      if (target) {
+        target.title = title;
+        target.token = token;
+        target.durationMinutes = durationMinutes;
+        target.maxViolations = maxViolations;
+        target.scoring = scoring;
+        target.passingGrade = passingGrade;
+        target.shuffleQuestions = shuffleQuestions;
+        target.shuffleOptions = shuffleOptions;
+        target.strictMode = strictMode;
+        if (parsedCreateQuestions) {
+          target.questions = parsedCreateQuestions.questions;
+        }
+      }
+      showToast(`Ujian "${title}" diperbarui!`);
     } else {
-      store.questions = [...store.questions, ...pendingImportResult.questions];
+      const newId = `ujian-${Date.now()}`;
+      store.exams.unshift({
+        id: newId,
+        title,
+        token,
+        durationMinutes,
+        maxViolations,
+        scoring,
+        passingGrade,
+        shuffleQuestions,
+        shuffleOptions,
+        strictMode,
+        isOpen: true,
+        questions: parsedCreateQuestions ? parsedCreateQuestions.questions : []
+      });
+      activeBankExamId = newId;
+      const qCount = parsedCreateQuestions ? parsedCreateQuestions.questions.length : 0;
+      showToast(`Ujian "${title}" dibuat (${qCount} soal, Token: ${token})!`);
     }
 
+    parsedCreateQuestions = null;
     await saveTenantStoreAsync(store);
-    document.getElementById("import-docx-modal").classList.add("hidden");
-    const count = pendingImportResult.questions.length;
-    pendingImportResult = null;
+    document.getElementById("create-exam-modal").classList.add("hidden");
     await renderAll();
-    showToast(`Berhasil import ${count} soal ke Bank Soal!`);
   });
 
-  document.getElementById("btn-clear-all-q").addEventListener("click", async () => {
-    store.questions = [];
-    await saveTenantStoreAsync(store);
-    await renderAll();
-    showToast("Seluruh bank soal dikosongkan (0 soal).");
+  document.getElementById("q-exam-select").addEventListener("change", (e) => {
+    activeBankExamId = e.target.value;
+    renderQuestionsView();
   });
+  document.getElementById("q-filter-cat").addEventListener("change", renderQuestionsView);
 
-  document.getElementById("exam-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    store.exams.unshift({
-      id: `sesi-${Date.now()}`,
-      title: document.getElementById("ex-title").value.trim(),
-      category: "CAT Terpadu",
-      token: document.getElementById("ex-token").value.trim().toUpperCase(),
-      durationMinutes: Number(document.getElementById("ex-dur").value) || 60,
-      passingGrade: Number(document.getElementById("ex-pass").value) || 65,
-      strictMode: true,
-      maxViolations: Number(document.getElementById("ex-viol").value) || 3,
-      isOpen: true
-    });
-    await saveTenantStoreAsync(store);
-    document.getElementById("exam-modal").classList.add("hidden");
-    e.target.reset();
-    await renderAll();
-    showToast("Sesi ujian & token baru dibuat!");
+  document.getElementById("btn-open-q-modal").addEventListener("click", () => {
+    if (!activeBankExamId) return;
+    document.getElementById("question-modal").classList.remove("hidden");
   });
 
   document.getElementById("question-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    store.questions.unshift({
+    const ex = store.exams.find((x) => x.id === activeBankExamId);
+    if (!ex) return;
+    const opts = [
+      document.getElementById("q-o0").value.trim(),
+      document.getElementById("q-o1").value.trim(),
+      document.getElementById("q-o2").value.trim(),
+      document.getElementById("q-o3").value.trim(),
+      document.getElementById("q-o4").value.trim()
+    ].filter(Boolean);
+    const ansIdx = Math.min(Number(document.getElementById("q-ans").value) || 0, opts.length - 1);
+
+    ex.questions = ex.questions || [];
+    ex.questions.unshift({
       id: `q-${Date.now()}`,
-      category: document.getElementById("q-cat").value,
+      category: document.getElementById("q-cat").value.trim() || "TIU",
       question: document.getElementById("q-text").value.trim(),
-      options: [
-        document.getElementById("q-o0").value.trim(),
-        document.getElementById("q-o1").value.trim(),
-        document.getElementById("q-o2").value.trim(),
-        document.getElementById("q-o3").value.trim()
-      ],
-      answerIndex: Number(document.getElementById("q-ans").value) || 0,
+      options: opts,
+      answerIndex: ansIdx,
       explanation: document.getElementById("q-exp").value.trim(),
       imageDataUrl: null,
+      isImageOnlyOptions: false,
       tableRows: null
     });
     await saveTenantStoreAsync(store);
     document.getElementById("question-modal").classList.add("hidden");
     e.target.reset();
     await renderAll();
-    showToast("Soal ditambahkan ke bank soal!");
+    showToast("Soal ditambahkan ke ujian!");
+  });
+
+  document.getElementById("btn-clear-exam-q").addEventListener("click", async () => {
+    const ex = store.exams.find((x) => x.id === activeBankExamId);
+    if (!ex) return;
+    ex.questions = [];
+    await saveTenantStoreAsync(store);
+    await renderAll();
+    showToast(`Seluruh soal pada "${ex.title}" dikosongkan.`);
   });
 
   document.getElementById("branding-form").addEventListener("submit", async (e) => {

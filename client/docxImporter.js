@@ -389,6 +389,7 @@ export async function parseSoalDocx(arrayBuffer, defaultCategory = "TIU") {
     // Jika soal bergambar tanpa teks opsi (misal soal figural A-E di dalam gambar), sediakan opsi A-E otomatis
     if (currentQ.options.length === 0 && currentQ.imageDataUrl) {
       currentQ.options = ["Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D", "Pilihan E"];
+      currentQ.isImageOnlyOptions = true;
     }
     if (!currentQ.question && currentQ.imageDataUrl) {
       currentQ.question = `Perhatikan gambar ${currentQ.category} berikut, lalu pilih jawaban yang paling tepat (A–E).`;
@@ -618,6 +619,7 @@ export async function importDocxPair(soalBuffer, kjBuffer = null, options = {}) 
       answerIndex: kj && kj.answerIndex >= 0 && kj.answerIndex < q.options.length ? kj.answerIndex : 0,
       explanation: kj?.explanation || "",
       imageDataUrl: q.imageDataUrl || null,
+      isImageOnlyOptions: Boolean(q.isImageOnlyOptions),
       tableRows: q.tableRows || null
     };
   });

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Bimbel Cakra Henta — Panel Kontrol CAT</title>
-  <meta name="description" content="Panel Admin khusus Bimbel Cakra Henta untuk kelola jadwal & token ujian CAT, bank soal, rekap nilai peserta, dan pengaturan branding." />
+  <meta name="description" content="Panel Admin khusus Bimbel Cakra Henta untuk buat ujian CAT, import soal & KJ Word (.docx), atur nilai benar/salah/kosong, acak soal & opsi otomatis, dan rekap nilai peserta." />
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
   <link rel="stylesheet" href="./clientAdmin.css" />
 </head>
@@ -15,7 +15,7 @@
       <span class="gate-monogram" id="gate-monogram">CH</span>
       <span class="gate-pill" id="gate-plan-pill">Trial Perdana • Base Mode</span>
       <h1 id="gate-title">Admin Panel Bimbel Cakra Henta</h1>
-      <p class="gate-sub">Masuk untuk mengelola token ujian, bank soal, dan rekap nilai peserta CAT.</p>
+      <p class="gate-sub">Masuk untuk membuat ujian CAT, upload Soal + KJ (.docx), atur bobot nilai, dan pantau rekap peserta.</p>
 
       <div class="gate-cred-hint">
         <span>Akun Uji Coba Trial:</span>
@@ -36,7 +36,7 @@
     </form>
   </div>
 
-  <!-- ADMIN SHELL (BASE MODE DEFAULT THEME — KHUSUS KLIEN) -->
+  <!-- ADMIN SHELL -->
   <div id="client-admin-app" class="admin-app hidden">
     <aside class="admin-sidebar" id="admin-sidebar" aria-label="Navigasi Admin Bimbel">
       <div class="sidebar-brand">
@@ -56,10 +56,11 @@
           <span aria-hidden="true">📊</span><span>Dashboard Bimbel</span>
         </button>
         <button type="button" class="side-link" data-view="exams">
-          <span aria-hidden="true">🗓️</span><span>Jadwal &amp; Token</span>
+          <span aria-hidden="true">🗓️</span><span>Buat &amp; Kelola Ujian</span>
+          <span class="side-pill" id="nav-exam-count">0</span>
         </button>
         <button type="button" class="side-link" data-view="questions">
-          <span aria-hidden="true">📝</span><span>Bank Soal</span>
+          <span aria-hidden="true">📝</span><span>Bank Soal per Ujian</span>
           <span class="side-pill" id="nav-q-count">0</span>
         </button>
         <button type="button" class="side-link" data-view="results">
@@ -92,8 +93,8 @@
           </div>
         </div>
         <div class="topbar-right">
-          <span class="status-badge trial" id="topbar-plan-badge">Trial Perdana</span>
-          <a href="../" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Portal Siswa ↗</a>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-topbar-create-exam">+ Buat Ujian</button>
+          <a href="../" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Portal Siswa ↗</a>
         </div>
       </header>
 
@@ -106,10 +107,10 @@
             <article class="panel-card">
               <div class="panel-head">
                 <div>
-                  <span class="eyebrow">Sesi Aktif Saat Ini</span>
-                  <h2>Token &amp; Ruang Ujian Siswa</h2>
+                  <span class="eyebrow">Paket Ujian Aktif</span>
+                  <h2>Daftar Ujian &amp; Token Siswa</h2>
                 </div>
-                <button type="button" class="btn btn-outline btn-sm" data-view="exams">Kelola Sesi →</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-dash-create-exam">+ Buat Ujian</button>
               </div>
               <div id="dash-active-exam"></div>
             </article>
@@ -127,35 +128,35 @@
           </div>
         </section>
 
-        <!-- VIEW 2: JADWAL & TOKEN -->
+        <!-- VIEW 2: BUAT & KELOLA UJIAN -->
         <section class="admin-view hidden" data-panel="exams">
           <article class="panel-card">
             <div class="panel-head wrap">
               <div>
-                <span class="eyebrow">Akses Ruang Ujian</span>
-                <h2>Jadwal &amp; Token Sesi CAT</h2>
+                <span class="eyebrow">Sistem Create Ujian Terpadu</span>
+                <h2>Daftar Ujian CAT (Soal + KJ + Bobot Nilai + Auto-Acak)</h2>
               </div>
-              <button type="button" class="btn btn-primary" id="btn-open-exam-modal">+ Buat Sesi Baru</button>
+              <button type="button" class="btn btn-primary" id="btn-open-exam-modal">+ Buat Ujian Baru</button>
             </div>
             <div id="exams-grid" class="cards-grid"></div>
           </article>
         </section>
 
-        <!-- VIEW 3: BANK SOAL -->
+        <!-- VIEW 3: BANK SOAL PER UJIAN -->
         <section class="admin-view hidden" data-panel="questions">
           <article class="panel-card">
             <div class="panel-head wrap">
               <div>
                 <span class="eyebrow">Tersinkron Langsung ke Portal Siswa</span>
-                <h2>Bank Soal Bimbel</h2>
+                <h2>Bank Soal per Ujian</h2>
               </div>
               <div class="toolbar-row">
-                <select id="q-filter-cat" class="input-control">
-                  <option value="all">Semua Kategori</option>
+                <select id="q-exam-select" class="input-control" aria-label="Pilih Ujian"></select>
+                <select id="q-filter-cat" class="input-control" aria-label="Filter Kategori">
+                  <option value="all">Semua Sub-Materi</option>
                 </select>
-                <button type="button" class="btn btn-primary" id="btn-open-import-modal">📥 Import Word (.docx + KJ)</button>
-                <button type="button" class="btn btn-outline" id="btn-open-q-modal">+ Tambah Manual</button>
-                <button type="button" class="btn btn-danger-soft btn-sm hidden" id="btn-clear-all-q">Kosongkan Soal</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-open-q-modal">+ Tambah Manual</button>
+                <button type="button" class="btn btn-danger-soft btn-sm hidden" id="btn-clear-exam-q">Kosongkan Soal Ujian</button>
               </div>
             </div>
             <div id="questions-list" class="questions-list"></div>
@@ -181,9 +182,10 @@
                   <tr>
                     <th>Waktu</th>
                     <th>Peserta</th>
-                    <th>Sesi Ujian</th>
+                    <th>Nama Ujian</th>
                     <th>B / S / K</th>
-                    <th>Skor</th>
+                    <th>Skor Total</th>
+                    <th>Akurasi</th>
                     <th>Pelanggaran</th>
                     <th>Status</th>
                   </tr>
@@ -238,120 +240,143 @@
     <!-- MOBILE BOTTOM NAV -->
     <nav class="mobile-bottom-nav" aria-label="Navigasi Cepat Mobile">
       <button type="button" class="mob-nav-btn active" data-view="dashboard"><span>📊</span><small>Home</small></button>
-      <button type="button" class="mob-nav-btn" data-view="exams"><span>🗓️</span><small>Token</small></button>
+      <button type="button" class="mob-nav-btn" data-view="exams"><span>🗓️</span><small>Ujian</small></button>
       <button type="button" class="mob-nav-btn" data-view="questions"><span>📝</span><small>Soal</small></button>
       <button type="button" class="mob-nav-btn" data-view="results"><span>🏆</span><small>Nilai</small></button>
       <button type="button" class="mob-nav-btn" data-view="settings"><span>🎨</span><small>Tema</small></button>
     </nav>
   </div>
 
-  <!-- MODAL BUAT SESI -->
-  <div id="exam-modal" class="admin-modal hidden" role="dialog" aria-modal="true">
-    <div class="admin-modal-card">
-      <div class="modal-head">
-        <h3>Buat Sesi &amp; Token Ujian Baru</h3>
-        <button type="button" class="modal-close-btn" data-close="exam-modal">✕</button>
-      </div>
-      <form id="exam-form" class="admin-form">
-        <div class="form-group">
-          <label for="ex-title">Nama Sesi Tryout / Ujian</label>
-          <input type="text" id="ex-title" class="input-control" placeholder="Contoh: Tryout SKD Gelombang 2" required />
-        </div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="ex-token">Token Masuk Siswa</label>
-            <input type="text" id="ex-token" class="input-control" placeholder="CAKRA27" required maxlength="16" />
-          </div>
-          <div class="form-group">
-            <label for="ex-dur">Durasi (Menit)</label>
-            <input type="number" id="ex-dur" class="input-control" value="60" min="5" max="240" required />
-          </div>
-        </div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="ex-pass">Ambang Lulus (0-100)</label>
-            <input type="number" id="ex-pass" class="input-control" value="65" min="1" max="100" required />
-          </div>
-          <div class="form-group">
-            <label for="ex-viol">Batas Pelanggaran Strict</label>
-            <input type="number" id="ex-viol" class="input-control" value="3" min="1" max="10" required />
-          </div>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn btn-outline" data-close="exam-modal">Batal</button>
-          <button type="submit" class="btn btn-primary">Simpan Sesi</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL IMPORT WORD (.DOCX SOAL + KJ) -->
-  <div id="import-docx-modal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+  <!-- MODAL CREATE / EDIT UJIAN TERPADU (IDENTITAS + BOBOT NILAI + AUTO ACAK + UPLOAD SOAL & KJ DOCX) -->
+  <div id="create-exam-modal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="create-exam-title">
     <div class="admin-modal-card import-modal-wide">
       <div class="modal-head">
         <div>
-          <h3 id="import-modal-title">Import Bank Soal &amp; Kunci Jawaban (.docx)</h3>
-          <small style="color:var(--text-muted)">Mendukung format Word Cakra Henta: soal teks, tabel data, multi sub-materi, gambar figural, &amp; file KJ terpisah.</small>
+          <h3 id="create-exam-title">Buat Ujian Baru (Upload Soal + KJ &amp; Atur Bobot Nilai)</h3>
+          <small style="color:var(--text-muted)">Acak urutan soal &amp; acak pilihan ganda otomatis aktif per peserta.</small>
         </div>
-        <button type="button" class="modal-close-btn" data-close="import-docx-modal">✕</button>
+        <button type="button" class="modal-close-btn" data-close="create-exam-modal">✕</button>
       </div>
-      <form id="import-docx-form" class="admin-form">
-        <div class="form-row-2">
+
+      <form id="create-exam-form" class="admin-form">
+        <input type="hidden" id="ce-edit-id" />
+
+        <!-- BAGIAN 1: INFO UJIAN -->
+        <div class="form-section-box">
+          <div class="form-section-title">1. Informasi &amp; Jadwal Ujian</div>
           <div class="form-group">
-            <label for="imp-soal-file">1. File Soal Word (.docx) *</label>
-            <input type="file" id="imp-soal-file" class="input-control file-input" accept=".docx" required />
+            <label for="ce-title">Nama Paket Ujian / Tryout *</label>
+            <input type="text" id="ce-title" class="input-control" placeholder="Contoh: Tryout TIU Polri AKPOL — Batch 1" required maxlength="80" />
           </div>
-          <div class="form-group">
-            <label for="imp-kj-file">2. File Kunci Jawaban / KJ (.docx)</label>
-            <input type="file" id="imp-kj-file" class="input-control file-input" accept=".docx" />
-          </div>
-        </div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="imp-mode">Mode Import</label>
-            <select id="imp-mode" class="input-control">
-              <option value="append">Tambahkan ke Bank Soal</option>
-              <option value="replace">Ganti Seluruh Bank Soal</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="imp-default-cat">Kategori Default (jika tidak ada sub-materi)</label>
-            <input type="text" id="imp-default-cat" class="input-control" value="TIU" maxlength="40" />
+          <div class="form-row-3">
+            <div class="form-group">
+              <label for="ce-token">Token Masuk Siswa *</label>
+              <div class="token-input-row">
+                <input type="text" id="ce-token" class="input-control" placeholder="CAKRA26" required maxlength="16" />
+                <button type="button" class="btn btn-outline btn-sm" id="btn-gen-token" title="Acak Token">Acak</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="ce-duration">Durasi (Menit) *</label>
+              <input type="number" id="ce-duration" class="input-control" value="60" min="5" max="300" required />
+            </div>
+            <div class="form-group">
+              <label for="ce-max-viol">Batas Pelanggaran Strict</label>
+              <input type="number" id="ce-max-viol" class="input-control" value="3" min="1" max="10" required />
+            </div>
           </div>
         </div>
 
-        <div id="imp-error-box" class="gate-error hidden" role="alert"></div>
+        <!-- BAGIAN 2: PENGATURAN NILAI BENAR / SALAH / KOSONG -->
+        <div class="form-section-box">
+          <div class="form-section-title">2. Sistem Penilaian Per Soal (Bebas Atur Benar / Salah / Kosong)</div>
+          <div class="form-row-4">
+            <div class="form-group">
+              <label for="ce-pts-correct">Poin Benar (+)</label>
+              <input type="number" id="ce-pts-correct" class="input-control" value="5" step="0.5" min="0.5" max="100" required />
+            </div>
+            <div class="form-group">
+              <label for="ce-pts-wrong">Poin Salah (0 / minus)</label>
+              <input type="number" id="ce-pts-wrong" class="input-control" value="0" step="0.5" min="-50" max="0" required />
+            </div>
+            <div class="form-group">
+              <label for="ce-pts-empty">Poin Kosong</label>
+              <input type="number" id="ce-pts-empty" class="input-control" value="0" step="0.5" min="-50" max="0" required />
+            </div>
+            <div class="form-group">
+              <label for="ce-passing">Ambang Lulus (Poin)</label>
+              <input type="number" id="ce-passing" class="input-control" value="65" step="0.5" min="0" required />
+            </div>
+          </div>
+          <div id="ce-score-calc-hint" class="calc-hint-strip">
+            Contoh skala: Benar <strong>+5</strong> • Salah <strong>0</strong> • Kosong <strong>0</strong>. Upload soal untuk kalkulasi skor maksimal otomatis.
+          </div>
+        </div>
 
-        <div id="imp-preview-panel" class="import-preview-panel hidden">
-          <div class="import-stats-bar" id="imp-stats-bar"></div>
-          <div class="import-preview-list" id="imp-preview-list"></div>
+        <!-- BAGIAN 3: ACAK OTOMATIS & STRICT MODE -->
+        <div class="form-section-box">
+          <div class="form-section-title">3. Pengacakan Otomatis &amp; Keamanan Ruang Ujian</div>
+          <div class="toggle-grid">
+            <label class="toggle-check">
+              <input type="checkbox" id="ce-shuffle-q" checked />
+              <span><strong>Acak Urutan Soal</strong> otomatis tiap peserta</span>
+            </label>
+            <label class="toggle-check">
+              <input type="checkbox" id="ce-shuffle-opt" checked />
+              <span><strong>Acak Pilihan Ganda (A–E)</strong> otomatis *(soal gambar figural tetap aman)*</span>
+            </label>
+            <label class="toggle-check">
+              <input type="checkbox" id="ce-strict-mode" checked />
+              <span><strong>Web Strict Mode</strong> (Auto-Fullscreen + Lock Overlay + Auto-Submit)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- BAGIAN 4: UPLOAD SOAL (.DOCX) + KUNCI JAWABAN / KJ (.DOCX) -->
+        <div class="form-section-box">
+          <div class="form-section-title">4. Upload File Soal &amp; Kunci Jawaban (Word .docx)</div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="ce-soal-file">File Soal Word (.docx)</label>
+              <input type="file" id="ce-soal-file" class="input-control file-input" accept=".docx" />
+            </div>
+            <div class="form-group">
+              <label for="ce-kj-file">File Kunci Jawaban / KJ (.docx)</label>
+              <input type="file" id="ce-kj-file" class="input-control file-input" accept=".docx" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="ce-default-cat">Label Kategori Default (bila file tanpa sub-materi)</label>
+            <input type="text" id="ce-default-cat" class="input-control" value="TIU" maxlength="40" />
+          </div>
+
+          <div id="ce-error-box" class="gate-error hidden" role="alert"></div>
+
+          <div id="ce-preview-panel" class="import-preview-panel hidden">
+            <div class="import-stats-bar" id="ce-stats-bar"></div>
+            <div class="import-preview-list" id="ce-preview-list"></div>
+          </div>
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-outline" data-close="import-docx-modal">Batal</button>
-          <button type="submit" id="btn-confirm-import" class="btn btn-primary" disabled>Simpan ke Bank Soal</button>
+          <button type="button" class="btn btn-outline" data-close="create-exam-modal">Batal</button>
+          <button type="submit" id="btn-submit-create-exam" class="btn btn-primary btn-lg">Simpan &amp; Buat Ujian</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL TAMBAH SOAL -->
+  <!-- MODAL TAMBAH SOAL MANUAL KE UJIAN -->
   <div id="question-modal" class="admin-modal hidden" role="dialog" aria-modal="true">
     <div class="admin-modal-card">
       <div class="modal-head">
-        <h3>Tambah Soal Baru</h3>
+        <h3>Tambah Soal Manual</h3>
         <button type="button" class="modal-close-btn" data-close="question-modal">✕</button>
       </div>
       <form id="question-form" class="admin-form">
         <div class="form-group">
-          <label for="q-cat">Kategori</label>
-          <select id="q-cat" class="input-control">
-            <option value="TWK">TWK</option>
-            <option value="TIU">TIU</option>
-            <option value="TKP">TKP</option>
-            <option value="Psikologi">Psikologi</option>
-            <option value="Akademik">Akademik</option>
-          </select>
+          <label for="q-cat">Kategori / Sub-Materi</label>
+          <input type="text" id="q-cat" class="input-control" value="TIU" required />
         </div>
         <div class="form-group">
           <label for="q-text">Naskah Pertanyaan</label>
@@ -362,15 +387,17 @@
           <div class="form-group"><label for="q-o1">Opsi B</label><input type="text" id="q-o1" class="input-control" required /></div>
           <div class="form-group"><label for="q-o2">Opsi C</label><input type="text" id="q-o2" class="input-control" required /></div>
           <div class="form-group"><label for="q-o3">Opsi D</label><input type="text" id="q-o3" class="input-control" required /></div>
-        </div>
-        <div class="form-group">
-          <label for="q-ans">Kunci Jawaban</label>
-          <select id="q-ans" class="input-control">
-            <option value="0">A</option>
-            <option value="1">B</option>
-            <option value="2">C</option>
-            <option value="3">D</option>
-          </select>
+          <div class="form-group"><label for="q-o4">Opsi E (opsional)</label><input type="text" id="q-o4" class="input-control" /></div>
+          <div class="form-group">
+            <label for="q-ans">Kunci Jawaban</label>
+            <select id="q-ans" class="input-control">
+              <option value="0">A</option>
+              <option value="1">B</option>
+              <option value="2">C</option>
+              <option value="3">D</option>
+              <option value="4">E</option>
+            </select>
+          </div>
         </div>
         <div class="form-group">
           <label for="q-exp">Pembahasan Singkat (opsional)</label>
