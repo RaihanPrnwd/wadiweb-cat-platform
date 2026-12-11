@@ -60,7 +60,7 @@
         </button>
         <button type="button" class="side-link" data-view="questions">
           <span aria-hidden="true">📝</span><span>Bank Soal</span>
-          <span class="side-pill" id="nav-q-count">8</span>
+          <span class="side-pill" id="nav-q-count">0</span>
         </button>
         <button type="button" class="side-link" data-view="results">
           <span aria-hidden="true">🏆</span><span>Rekap Nilai &amp; Anti-Cheat</span>
@@ -152,13 +152,10 @@
               <div class="toolbar-row">
                 <select id="q-filter-cat" class="input-control">
                   <option value="all">Semua Kategori</option>
-                  <option value="TWK">TWK</option>
-                  <option value="TIU">TIU</option>
-                  <option value="TKP">TKP</option>
-                  <option value="Psikologi">Psikologi</option>
-                  <option value="Akademik">Akademik</option>
                 </select>
-                <button type="button" class="btn btn-primary" id="btn-open-q-modal">+ Tambah Soal</button>
+                <button type="button" class="btn btn-primary" id="btn-open-import-modal">📥 Import Word (.docx + KJ)</button>
+                <button type="button" class="btn btn-outline" id="btn-open-q-modal">+ Tambah Manual</button>
+                <button type="button" class="btn btn-danger-soft btn-sm hidden" id="btn-clear-all-q">Kosongkan Soal</button>
               </div>
             </div>
             <div id="questions-list" class="questions-list"></div>
@@ -283,6 +280,56 @@
         <div class="form-actions">
           <button type="button" class="btn btn-outline" data-close="exam-modal">Batal</button>
           <button type="submit" class="btn btn-primary">Simpan Sesi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL IMPORT WORD (.DOCX SOAL + KJ) -->
+  <div id="import-docx-modal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+    <div class="admin-modal-card import-modal-wide">
+      <div class="modal-head">
+        <div>
+          <h3 id="import-modal-title">Import Bank Soal &amp; Kunci Jawaban (.docx)</h3>
+          <small style="color:var(--text-muted)">Mendukung format Word Cakra Henta: soal teks, tabel data, multi sub-materi, gambar figural, &amp; file KJ terpisah.</small>
+        </div>
+        <button type="button" class="modal-close-btn" data-close="import-docx-modal">✕</button>
+      </div>
+      <form id="import-docx-form" class="admin-form">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="imp-soal-file">1. File Soal Word (.docx) *</label>
+            <input type="file" id="imp-soal-file" class="input-control file-input" accept=".docx" required />
+          </div>
+          <div class="form-group">
+            <label for="imp-kj-file">2. File Kunci Jawaban / KJ (.docx)</label>
+            <input type="file" id="imp-kj-file" class="input-control file-input" accept=".docx" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="imp-mode">Mode Import</label>
+            <select id="imp-mode" class="input-control">
+              <option value="append">Tambahkan ke Bank Soal</option>
+              <option value="replace">Ganti Seluruh Bank Soal</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="imp-default-cat">Kategori Default (jika tidak ada sub-materi)</label>
+            <input type="text" id="imp-default-cat" class="input-control" value="TIU" maxlength="40" />
+          </div>
+        </div>
+
+        <div id="imp-error-box" class="gate-error hidden" role="alert"></div>
+
+        <div id="imp-preview-panel" class="import-preview-panel hidden">
+          <div class="import-stats-bar" id="imp-stats-bar"></div>
+          <div class="import-preview-list" id="imp-preview-list"></div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" data-close="import-docx-modal">Batal</button>
+          <button type="submit" id="btn-confirm-import" class="btn btn-primary" disabled>Simpan ke Bank Soal</button>
         </div>
       </form>
     </div>

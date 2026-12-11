@@ -280,13 +280,18 @@ assert.ok(adminCss.includes(".mobile-bottom-nav"), "Admin CSS harus mengatur nav
 // 9. Validasi Portal CAT & Admin Mandiri Klien Bimbel Cakra Henta (cakrahenta.cat.wadiweb.my.id)
 assert.equal(resolveTenantPreset("cakrahenta.cat.wadiweb.my.id").name, "Bimbel Cakra Henta");
 assert.equal(TENANT_PRESETS.cakrahenta.adminPassword, "cakra2026");
+assert.equal(INITIAL_CLIENT_QUESTIONS.length, 0, "Bank soal awal Cakra Henta harus KOSONG (0 soal) siap import .docx");
+
 const tokOk = validateExamAccessToken(INITIAL_CLIENT_EXAMS, "cakra26");
 assert.equal(tokOk.ok, true, "Token CAKRA26 harus valid case-insensitive");
 const tokBad = validateExamAccessToken(INITIAL_CLIENT_EXAMS, "SALAH");
 assert.equal(tokBad.ok, false, "Token salah harus ditolak");
 
-const clientFullAns = Object.fromEntries(INITIAL_CLIENT_QUESTIONS.map((q) => [q.id, q.answerIndex]));
-const clientScore = scoreClientExam(INITIAL_CLIENT_QUESTIONS, clientFullAns, 65);
+const sampleQs = [
+  { id: "s1", answerIndex: 1 },
+  { id: "s2", answerIndex: 2 }
+];
+const clientScore = scoreClientExam(sampleQs, { s1: 1, s2: 2 }, 65);
 assert.equal(clientScore.score100, 100);
 assert.equal(clientScore.passed, true);
 
@@ -299,6 +304,9 @@ const clientHtml = fs.readFileSync(new URL("./client/index.html", import.meta.ur
 const clientAdminHtml = fs.readFileSync(new URL("./client/admin/index.html", import.meta.url), "utf8");
 assert.ok(clientHtml.includes("Bimbel Cakra Henta"), "Portal siswa harus khusus branding Bimbel Cakra Henta");
 assert.ok(clientHtml.includes("exam-submit-modal"), "Portal siswa harus memakai custom in-DOM submit modal (aman di fullscreen)");
+assert.ok(clientHtml.includes("q-image-slot") && clientHtml.includes("q-table-slot"), "Portal siswa harus mendukung soal bergambar & tabel data");
 assert.ok(clientAdminHtml.includes("Admin Panel Bimbel Cakra Henta"), "Klien harus memiliki panel admin sendiri di /admin/");
+assert.ok(clientAdminHtml.includes("import-docx-modal"), "Panel admin klien harus memiliki modal import Word (.docx + KJ)");
+assert.ok(fs.existsSync(new URL("./client/docxImporter.js", import.meta.url)), "Parser DOCX zero-dependency harus tersedia");
 
 console.log("ALL TESTS PASSED");

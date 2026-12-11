@@ -1,13 +1,28 @@
 import {
   resolveTenantPreset,
-  loadTenantStore,
-  saveTenantStore,
+  loadTenantStoreAsync,
+  saveTenantStoreAsync,
+  subscribeTenantSync,
   scoreClientExam,
   validateExamAccessToken
 } from "./sharedStore.js";
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E"];
-let store = loadTenantStore(resolveTenantPreset());
+let store = null;
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function buildTableHtml(tableRows) {
+  if (!Array.isArray(tableRows) || tableRows.length === 0) return "";
+  return `<table class="q-data-table"><tbody>${tableRows
+    .map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`)
+    .join("")}</tbody></table>`;
+}
 
 const examState = {
   activeExam: null,
@@ -50,7 +65,8 @@ function applyBranding() {
   const openExam = store.exams.find((e) => e.isOpen) || store.exams[0];
   if (openExam) {
     document.getElementById("info-session-title").textContent = openExam.title;
-    document.getElementById("info-session-q").textContent = `${store.questions.length} Soal`;
+    document.getElementById("info-session-q").textContent =
+      store.questions.length > 0 ? `${store.questions.length} Soal` : "0 Soal (Menunggu Import Admin)";
     document.getElementById("info-session-dur").textContent = `${openExam.durationMinutes} Menit`;
     document.getElementById("info-session-pass").textContent = `Ambang Lulus ${openExam.passingGrade}`;
     document.getElementById("info-session-token").textContent = openExam.token;
@@ -227,6 +243,24 @@ function renderQuestion() {
   document.getElementById("q-category").textContent = q.category;
   document.getElementById("q-text").textContent = q.question;
 
+  const tableSlot = document.getElementById("q-table-slot");
+  if (q.tableRows && q.tableRows.length > 0) {
+    tableSlot.innerHTML = buildTableHtml(q.tableRows);
+    tableSlot.classList.remove("hidden");
+  } else {
+    tableSlot.innerHTML = "";
+    tableSlot.classList.add("hidden");
+  }
+
+  const imgSlot = document.getElementById("q-image-slot");
+  if (q.imageDataUrl) {
+    imgSlot.innerHTML = `<img src="${q.imageDataUrl}" alt="Gambar Soal No. ${examState.currentIndex + 1}" class="q-image" draggable="false" />`;
+    imgSlot.classList.remove("hidden");
+  } else {
+    imgSlot.innerHTML = "";
+    imgSlot.classList.add("hidden");
+  }
+
   const chosen = examState.answers[q.id];
   const optList = document.getElementById("q-options");
   optList.innerHTML = q.options
@@ -297,8 +331,8 @@ function closeSubmitModal() {
   document.getElementById("exam-submit-modal").classList.add("hidden");
 }
 
-function startExamSession(exam, name, code) {
-  store = loadTenantStore(resolveTenantPreset());
+async function startExamSession(exam, name, code) {
+  store = await loadTenantStoreAsync(resolveTenantPreset());
   examState.activeExam = exam;
   examState.participantName = name;
   examState.participantCode = code;
@@ -325,7 +359,7 @@ function startExamSession(exam, name, code) {
   startTimer();
 }
 
-function finishExam(reason = "manual") {
+async function finishExam(reason = "manual") {
   closeSubmitModal();
   examState.isExamActive = false;
   setExamLocked(false);
@@ -360,7 +394,7 @@ function finishExam(reason = "manual") {
     maxViolations: exam?.maxViolations || 3,
     finishedAt: new Date().toLocaleString("id-ID")
   });
-  saveTenantStore(store);
+  await saveTenantStoreAsync(store);
 
   document.getElementById("screen-exam").classList.add("hidden");
   document.getElementById("screen-result").classList.remove("hidden");
@@ -388,14 +422,16 @@ function finishExam(reason = "manual") {
       return `
         <article class="review-item">
           <div class="review-head">
-            <strong>Soal ${idx + 1} (${q.category})</strong>
+            <strong>Soal ${idx + 1} (${escapeHtml(q.category)})</strong>
             <span class="pass-badge ${ok ? "pass" : "fail"}">${ok ? "✓ Benar" : "✗ Salah / Kosong"}</span>
           </div>
-          <p>${q.question}</p>
+          <p style="white-space:pre-line;">${escapeHtml(q.question)}</p>
+          ${q.tableRows ? `<div class="q-table-slot">${buildTableHtml(q.tableRows)}</div>` : ""}
+          ${q.imageDataUrl ? `<img src="${q.imageDataUrl}" alt="Gambar Soal ${idx + 1}" class="q-image" style="max-height:220px;margin:0.5rem 0;" loading="lazy" />` : ""}
           <div class="review-exp">
-            <div><strong>Jawaban Anda:</strong> ${uTxt}</div>
-            <div><strong>Kunci:</strong> ${kTxt}</div>
-            ${q.explanation ? `<div><strong>Pembahasan:</strong> ${q.explanation}</div>` : ""}
+            <div><strong>Jawaban Anda:</strong> ${escapeHtml(uTxt)}</div>
+            <div><strong>Kunci:</strong> ${escapeHtml(kTxt)}</div>
+            ${q.explanation ? `<div><strong>Pembahasan:</strong> ${escapeHtml(q.explanation)}</div>` : ""}
           </div>
         </article>
       `;
@@ -403,12 +439,20 @@ function finishExam(reason = "manual") {
     .join("");
 }
 
-function init() {
+async function init() {
+  store = await loadTenantStoreAsync(resolveTenantPreset());
   applyBranding();
 
-  document.getElementById("participant-login-form").addEventListener("submit", (e) => {
+  subscribeTenantSync(async () => {
+    if (!examState.isExamActive) {
+      store = await loadTenantStoreAsync(resolveTenantPreset());
+      applyBranding();
+    }
+  });
+
+  document.getElementById("participant-login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    store = loadTenantStore(resolveTenantPreset());
+    store = await loadTenantStoreAsync(resolveTenantPreset());
     const name = document.getElementById("input-participant-name").value.trim();
     const code = document.getElementById("input-participant-code").value.trim();
     const token = document.getElementById("input-exam-token").value.trim();
@@ -428,13 +472,13 @@ function init() {
     }
 
     if (store.questions.length === 0) {
-      errBox.textContent = "Bank soal masih kosong. Silakan tambahkan soal melalui Panel Admin Bimbel.";
+      errBox.textContent = "Bank soal masih kosong (0 soal). Silakan import file Word (.docx + KJ) di Panel Admin Bimbel terlebih dahulu.";
       errBox.classList.remove("hidden");
       return;
     }
 
     errBox.classList.add("hidden");
-    startExamSession(check.exam, name, code);
+    await startExamSession(check.exam, name, code);
   });
 
   document.getElementById("btn-prev").addEventListener("click", () => {
@@ -476,10 +520,10 @@ function init() {
     await enterFullscreen();
     setExamLocked(false);
   });
-  document.getElementById("btn-back-login").addEventListener("click", () => {
+  document.getElementById("btn-back-login").addEventListener("click", async () => {
     document.getElementById("screen-result").classList.add("hidden");
     document.getElementById("screen-login").classList.remove("hidden");
-    store = loadTenantStore(resolveTenantPreset());
+    store = await loadTenantStoreAsync(resolveTenantPreset());
     applyBranding();
   });
 }

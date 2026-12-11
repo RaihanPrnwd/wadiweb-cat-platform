@@ -250,6 +250,84 @@ html, body {
 .q-opt { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.35rem 0.6rem; }
 .q-opt.correct { background: var(--emerald-bg); border-color: #86efac; color: #14532d; font-weight: 700; }
 
+.q-media-img {
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  padding: 0.35rem;
+  align-self: flex-start;
+}
+
+.q-mini-table-wrap { overflow-x: auto; max-width: 100%; }
+.q-mini-table {
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  background: #fff;
+  border: 1px solid var(--border);
+}
+.q-mini-table td, .q-mini-table th {
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+}
+.q-mini-table tr:first-child td {
+  background: #f1f5f9;
+  font-weight: 700;
+}
+
+.import-modal-wide { width: min(100%, 680px); }
+.file-input { padding: 0.45rem 0.6rem; cursor: pointer; background: var(--surface-soft); }
+
+.import-preview-panel {
+  background: var(--surface-soft);
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.import-stats-bar {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+}
+
+.import-stat-chip {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.import-stat-chip.ok { background: var(--emerald-bg); border-color: #86efac; color: var(--emerald); }
+.import-stat-chip.warn { background: var(--warning-bg); border-color: #fde047; color: #854d0e; }
+
+.import-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.import-preview-item {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.import-preview-item strong { color: var(--navy); }
+
 .table-scroll { overflow-x: auto; max-width: 100%; }
 .data-table { width: 100%; border-collapse: collapse; min-width: 680px; font-size: 0.84rem; text-align: left; }
 .data-table th, .data-table td { padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--border); }
