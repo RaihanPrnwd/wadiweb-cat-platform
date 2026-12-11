@@ -65,7 +65,6 @@ function applyBranding() {
   document.getElementById("brand-monogram").textContent = initials;
   document.getElementById("portal-brand-name").textContent = b.name;
   document.getElementById("portal-brand-sub").textContent = b.subtitle;
-  document.getElementById("portal-plan-badge").textContent = b.planBadge;
   document.getElementById("login-hero-title").textContent = `Ruang Ujian CAT ${b.name}`;
   document.getElementById("exam-topbar-brand").textContent = `${b.name.toUpperCase()} — CAT`;
   document.getElementById("res-title").textContent = `Hasil Ujian CAT ${b.name}`;
