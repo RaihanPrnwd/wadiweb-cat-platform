@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Bimbel Cakra Henta — Panel Kontrol CAT</title>
+  <meta name="description" content="Panel Admin khusus Bimbel Cakra Henta untuk kelola jadwal & token ujian CAT, bank soal, rekap nilai peserta, dan pengaturan branding." />
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="./clientAdmin.css" />
+</head>
+<body>
+  <!-- LOGIN GATE ADMIN BIMBEL -->
+  <div id="admin-login-gate" class="login-gate">
+    <form id="admin-login-form" class="login-gate-card" novalidate>
+      <span class="gate-monogram" id="gate-monogram">CH</span>
+      <span class="gate-pill" id="gate-plan-pill">Trial Perdana • Base Mode</span>
+      <h1 id="gate-title">Admin Panel Bimbel Cakra Henta</h1>
+      <p class="gate-sub">Masuk untuk mengelola token ujian, bank soal, dan rekap nilai peserta CAT.</p>
+
+      <div class="gate-cred-hint">
+        <span>Akun Uji Coba Trial:</span>
+        <code>admin</code> / <code>cakra2026</code>
+      </div>
+
+      <div class="form-group">
+        <label for="login-user">Username Admin</label>
+        <input type="text" id="login-user" class="input-control" value="admin" required autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label for="login-pass">Password</label>
+        <input type="password" id="login-pass" class="input-control" placeholder="Masukkan password admin" required autocomplete="current-password" />
+      </div>
+      <div id="gate-error" class="gate-error hidden" role="alert"></div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">Masuk ke Panel Admin →</button>
+      <a href="../" class="gate-back-link">← Kembali ke Portal Ujian Siswa</a>
+    </form>
+  </div>
+
+  <!-- ADMIN SHELL (BASE MODE DEFAULT THEME — KHUSUS KLIEN) -->
+  <div id="client-admin-app" class="admin-app hidden">
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Navigasi Admin Bimbel">
+      <div class="sidebar-brand">
+        <div class="brand-head">
+          <span class="brand-mini-mono" id="side-monogram">CH</span>
+          <div>
+            <strong id="side-brand-name">Bimbel Cakra Henta</strong>
+            <small id="side-domain">cakrahenta.cat.wadiweb.my.id</small>
+          </div>
+        </div>
+        <button type="button" id="btn-close-sidebar" class="sidebar-close-btn" aria-label="Tutup Menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-group-label">Kelola Ujian CAT</span>
+        <button type="button" class="side-link active" data-view="dashboard">
+          <span aria-hidden="true">📊</span><span>Dashboard Bimbel</span>
+        </button>
+        <button type="button" class="side-link" data-view="exams">
+          <span aria-hidden="true">🗓️</span><span>Jadwal &amp; Token</span>
+        </button>
+        <button type="button" class="side-link" data-view="questions">
+          <span aria-hidden="true">📝</span><span>Bank Soal</span>
+          <span class="side-pill" id="nav-q-count">8</span>
+        </button>
+        <button type="button" class="side-link" data-view="results">
+          <span aria-hidden="true">🏆</span><span>Rekap Nilai &amp; Anti-Cheat</span>
+          <span class="side-pill" id="nav-res-count">0</span>
+        </button>
+
+        <span class="nav-group-label">Pengaturan Portal</span>
+        <button type="button" class="side-link" data-view="settings">
+          <span aria-hidden="true">🎨</span><span>Branding &amp; Keamanan</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="../" target="_blank" rel="noopener" class="btn-sidebar-portal">Buka Portal Ujian Siswa ↗</a>
+        <button type="button" id="btn-logout-admin" class="btn-sidebar-logout">Keluar Admin</button>
+      </div>
+    </aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+    <div class="admin-main-shell">
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button type="button" id="btn-open-sidebar" class="topbar-menu-btn" aria-label="Buka Navigasi">
+            <span></span><span></span><span></span>
+          </button>
+          <div>
+            <h1 id="topbar-title">Dashboard Bimbel Cakra Henta</h1>
+            <small id="topbar-sub">Portal Admin Klien • Base Mode Wadiweb CAT</small>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="status-badge trial" id="topbar-plan-badge">Trial Perdana</span>
+          <a href="../" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Portal Siswa ↗</a>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <!-- VIEW 1: DASHBOARD -->
+        <section class="admin-view active" data-panel="dashboard">
+          <div class="kpi-grid" id="kpi-grid"></div>
+
+          <div class="split-grid">
+            <article class="panel-card">
+              <div class="panel-head">
+                <div>
+                  <span class="eyebrow">Sesi Aktif Saat Ini</span>
+                  <h2>Token &amp; Ruang Ujian Siswa</h2>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" data-view="exams">Kelola Sesi →</button>
+              </div>
+              <div id="dash-active-exam"></div>
+            </article>
+
+            <article class="panel-card">
+              <div class="panel-head">
+                <div>
+                  <span class="eyebrow">Aktivitas Terbaru</span>
+                  <h2>Hasil Ujian Masuk</h2>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" data-view="results">Lihat Semua →</button>
+              </div>
+              <div id="dash-recent-results"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 2: JADWAL & TOKEN -->
+        <section class="admin-view hidden" data-panel="exams">
+          <article class="panel-card">
+            <div class="panel-head wrap">
+              <div>
+                <span class="eyebrow">Akses Ruang Ujian</span>
+                <h2>Jadwal &amp; Token Sesi CAT</h2>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-open-exam-modal">+ Buat Sesi Baru</button>
+            </div>
+            <div id="exams-grid" class="cards-grid"></div>
+          </article>
+        </section>
+
+        <!-- VIEW 3: BANK SOAL -->
+        <section class="admin-view hidden" data-panel="questions">
+          <article class="panel-card">
+            <div class="panel-head wrap">
+              <div>
+                <span class="eyebrow">Tersinkron Langsung ke Portal Siswa</span>
+                <h2>Bank Soal Bimbel</h2>
+              </div>
+              <div class="toolbar-row">
+                <select id="q-filter-cat" class="input-control">
+                  <option value="all">Semua Kategori</option>
+                  <option value="TWK">TWK</option>
+                  <option value="TIU">TIU</option>
+                  <option value="TKP">TKP</option>
+                  <option value="Psikologi">Psikologi</option>
+                  <option value="Akademik">Akademik</option>
+                </select>
+                <button type="button" class="btn btn-primary" id="btn-open-q-modal">+ Tambah Soal</button>
+              </div>
+            </div>
+            <div id="questions-list" class="questions-list"></div>
+          </article>
+        </section>
+
+        <!-- VIEW 4: REKAP NILAI & ANTI-CHEAT -->
+        <section class="admin-view hidden" data-panel="results">
+          <article class="panel-card">
+            <div class="panel-head wrap">
+              <div>
+                <span class="eyebrow">Rekap Otomatis dari Portal Siswa</span>
+                <h2>Nilai Peserta &amp; Log Pelanggaran Anti-Cheat</h2>
+              </div>
+              <div class="toolbar-row">
+                <button type="button" class="btn btn-outline btn-sm" id="btn-export-csv">⬇ Export CSV Excel</button>
+                <button type="button" class="btn btn-danger-soft btn-sm" id="btn-clear-results">Bersihkan Rekap</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Peserta</th>
+                    <th>Sesi Ujian</th>
+                    <th>B / S / K</th>
+                    <th>Skor</th>
+                    <th>Pelanggaran</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="results-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- VIEW 5: BRANDING & KEAMANAN -->
+        <section class="admin-view hidden" data-panel="settings">
+          <article class="panel-card" style="max-width: 680px;">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">Kustomisasi Portal Bimbel</span>
+                <h2>Branding &amp; Pengaturan Keamanan</h2>
+              </div>
+            </div>
+            <form id="branding-form" class="admin-form">
+              <div class="form-group">
+                <label for="set-name">Nama Bimbel</label>
+                <input type="text" id="set-name" class="input-control" required maxlength="60" />
+              </div>
+              <div class="form-group">
+                <label for="set-sub">Subjudul Portal Ujian</label>
+                <input type="text" id="set-sub" class="input-control" required maxlength="90" />
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="set-primary">Warna Utama</label>
+                  <input type="color" id="set-primary" class="color-input" />
+                </div>
+                <div class="form-group">
+                  <label for="set-navy">Warna Sidebar/Header</label>
+                  <input type="color" id="set-navy" class="color-input" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="set-pass">Ganti Password Admin Bimbel (opsional)</label>
+                <input type="password" id="set-pass" class="input-control" placeholder="Kosongkan jika tidak diubah" />
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+              </div>
+            </form>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <!-- MOBILE BOTTOM NAV -->
+    <nav class="mobile-bottom-nav" aria-label="Navigasi Cepat Mobile">
+      <button type="button" class="mob-nav-btn active" data-view="dashboard"><span>📊</span><small>Home</small></button>
+      <button type="button" class="mob-nav-btn" data-view="exams"><span>🗓️</span><small>Token</small></button>
+      <button type="button" class="mob-nav-btn" data-view="questions"><span>📝</span><small>Soal</small></button>
+      <button type="button" class="mob-nav-btn" data-view="results"><span>🏆</span><small>Nilai</small></button>
+      <button type="button" class="mob-nav-btn" data-view="settings"><span>🎨</span><small>Tema</small></button>
+    </nav>
+  </div>
+
+  <!-- MODAL BUAT SESI -->
+  <div id="exam-modal" class="admin-modal hidden" role="dialog" aria-modal="true">
+    <div class="admin-modal-card">
+      <div class="modal-head">
+        <h3>Buat Sesi &amp; Token Ujian Baru</h3>
+        <button type="button" class="modal-close-btn" data-close="exam-modal">✕</button>
+      </div>
+      <form id="exam-form" class="admin-form">
+        <div class="form-group">
+          <label for="ex-title">Nama Sesi Tryout / Ujian</label>
+          <input type="text" id="ex-title" class="input-control" placeholder="Contoh: Tryout SKD Gelombang 2" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="ex-token">Token Masuk Siswa</label>
+            <input type="text" id="ex-token" class="input-control" placeholder="CAKRA27" required maxlength="16" />
+          </div>
+          <div class="form-group">
+            <label for="ex-dur">Durasi (Menit)</label>
+            <input type="number" id="ex-dur" class="input-control" value="60" min="5" max="240" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="ex-pass">Ambang Lulus (0-100)</label>
+            <input type="number" id="ex-pass" class="input-control" value="65" min="1" max="100" required />
+          </div>
+          <div class="form-group">
+            <label for="ex-viol">Batas Pelanggaran Strict</label>
+            <input type="number" id="ex-viol" class="input-control" value="3" min="1" max="10" required />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" data-close="exam-modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Sesi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH SOAL -->
+  <div id="question-modal" class="admin-modal hidden" role="dialog" aria-modal="true">
+    <div class="admin-modal-card">
+      <div class="modal-head">
+        <h3>Tambah Soal Baru</h3>
+        <button type="button" class="modal-close-btn" data-close="question-modal">✕</button>
+      </div>
+      <form id="question-form" class="admin-form">
+        <div class="form-group">
+          <label for="q-cat">Kategori</label>
+          <select id="q-cat" class="input-control">
+            <option value="TWK">TWK</option>
+            <option value="TIU">TIU</option>
+            <option value="TKP">TKP</option>
+            <option value="Psikologi">Psikologi</option>
+            <option value="Akademik">Akademik</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="q-text">Naskah Pertanyaan</label>
+          <textarea id="q-text" class="input-control" rows="3" required></textarea>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label for="q-o0">Opsi A</label><input type="text" id="q-o0" class="input-control" required /></div>
+          <div class="form-group"><label for="q-o1">Opsi B</label><input type="text" id="q-o1" class="input-control" required /></div>
+          <div class="form-group"><label for="q-o2">Opsi C</label><input type="text" id="q-o2" class="input-control" required /></div>
+          <div class="form-group"><label for="q-o3">Opsi D</label><input type="text" id="q-o3" class="input-control" required /></div>
+        </div>
+        <div class="form-group">
+          <label for="q-ans">Kunci Jawaban</label>
+          <select id="q-ans" class="input-control">
+            <option value="0">A</option>
+            <option value="1">B</option>
+            <option value="2">C</option>
+            <option value="3">D</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="q-exp">Pembahasan Singkat (opsional)</label>
+          <input type="text" id="q-exp" class="input-control" placeholder="Penjelasan jawaban benar..." />
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" data-close="question-modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Soal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-toast" class="admin-toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./clientAdmin.js"></script>
+</body>
+</html>

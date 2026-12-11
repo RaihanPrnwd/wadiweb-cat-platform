@@ -28,6 +28,15 @@ import {
   buildNginxConfig,
   buildMonitoringCsv
 } from "./admin/adminData.js";
+import {
+  TENANT_PRESETS,
+  INITIAL_CLIENT_EXAMS,
+  INITIAL_CLIENT_QUESTIONS,
+  resolveTenantPreset,
+  validateExamAccessToken,
+  scoreClientExam,
+  buildClientResultsCsv
+} from "./client/sharedStore.js";
 
 // 1. Validasi brand, navigasi multi-halaman & struktur 3 kelas paket
 assert.equal(BRAND_CONFIG.targetDomain, "cat.wadiweb.my.id");
@@ -267,5 +276,29 @@ assert.ok(adminHtml.includes("admin.cat.wadiweb.my.id"), "Admin HTML harus menam
 assert.ok(adminHtml.includes("mobile-bottom-nav"), "Admin HTML harus memiliki bottom nav untuk kenyamanan mobile");
 assert.ok(adminCss.includes("overflow-x: clip"), "Admin CSS harus mencegah horizontal overflow");
 assert.ok(adminCss.includes(".mobile-bottom-nav"), "Admin CSS harus mengatur navigasi mobile");
+
+// 9. Validasi Portal CAT & Admin Mandiri Klien Bimbel Cakra Henta (cakrahenta.cat.wadiweb.my.id)
+assert.equal(resolveTenantPreset("cakrahenta.cat.wadiweb.my.id").name, "Bimbel Cakra Henta");
+assert.equal(TENANT_PRESETS.cakrahenta.adminPassword, "cakra2026");
+const tokOk = validateExamAccessToken(INITIAL_CLIENT_EXAMS, "cakra26");
+assert.equal(tokOk.ok, true, "Token CAKRA26 harus valid case-insensitive");
+const tokBad = validateExamAccessToken(INITIAL_CLIENT_EXAMS, "SALAH");
+assert.equal(tokBad.ok, false, "Token salah harus ditolak");
+
+const clientFullAns = Object.fromEntries(INITIAL_CLIENT_QUESTIONS.map((q) => [q.id, q.answerIndex]));
+const clientScore = scoreClientExam(INITIAL_CLIENT_QUESTIONS, clientFullAns, 65);
+assert.equal(clientScore.score100, 100);
+assert.equal(clientScore.passed, true);
+
+const clientCsv = buildClientResultsCsv([
+  { finishedAt: "11/12/2026", participantCode: "CH-001", participantName: "Andi", examTitle: "Batch 1", correct: 8, wrong: 0, unanswered: 0, score100: 100, statusLabel: "Lulus", violations: 0, maxViolations: 3 }
+]);
+assert.ok(clientCsv.includes("CH-001") && clientCsv.includes("Andi"));
+
+const clientHtml = fs.readFileSync(new URL("./client/index.html", import.meta.url), "utf8");
+const clientAdminHtml = fs.readFileSync(new URL("./client/admin/index.html", import.meta.url), "utf8");
+assert.ok(clientHtml.includes("Bimbel Cakra Henta"), "Portal siswa harus khusus branding Bimbel Cakra Henta");
+assert.ok(clientHtml.includes("exam-submit-modal"), "Portal siswa harus memakai custom in-DOM submit modal (aman di fullscreen)");
+assert.ok(clientAdminHtml.includes("Admin Panel Bimbel Cakra Henta"), "Klien harus memiliki panel admin sendiri di /admin/");
 
 console.log("ALL TESTS PASSED");

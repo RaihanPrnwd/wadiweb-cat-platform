@@ -228,9 +228,9 @@ function renderDashboard() {
         <div><small>Masa Aktif</small><strong>s.d. ${cli.endDate}</strong></div>
       </div>
       <div class="tenant-actions">
-        <button type="button" class="btn btn-primary btn-sm" data-copy-text="https://${cli.subdomain}" data-copy-label="URL Portal ${cli.name}">Salin URL Portal</button>
-        <button type="button" class="btn btn-outline btn-sm" data-edit-client="${cli.id}">Edit Klien</button>
-        <a href="../index.html#demo-cat" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Preview Ruang CAT ↗</a>
+        <a href="https://${cli.subdomain}/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Buka CAT Siswa ↗</a>
+        <a href="https://${cli.subdomain}/admin/" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Admin Klien ↗</a>
+        <button type="button" class="btn btn-outline btn-sm" data-edit-client="${cli.id}">Edit</button>
       </div>
     </div>
   `).join("");

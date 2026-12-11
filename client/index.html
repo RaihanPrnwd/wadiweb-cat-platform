@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bimbel Cakra Henta — Portal Ujian CAT Resmi</title>
+  <meta name="description" content="Portal ujian Computer Assisted Test (CAT) resmi Bimbel Cakra Henta dengan timer presisi, Web Strict Mode Anti-Cheat, dan penilaian instan." />
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="./exam.css" />
+</head>
+<body>
+  <!-- HEADER PORTAL SISWA -->
+  <header class="portal-navbar" id="portal-navbar">
+    <div class="container nav-inner">
+      <div class="brand-wrap">
+        <span class="brand-monogram" id="brand-monogram">CH</span>
+        <div>
+          <strong id="portal-brand-name">Bimbel Cakra Henta</strong>
+          <small id="portal-brand-sub">Portal Resmi Simulasi CAT — TNI, Polri &amp; Kedinasan</small>
+        </div>
+      </div>
+      <div class="nav-right">
+        <span class="trial-pill" id="portal-plan-badge">Trial Perdana (Maks. 40 Peserta)</span>
+        <a href="./admin/" class="btn btn-outline btn-sm">Login Admin Bimbel</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-main">
+    <!-- =====================================================
+         SCREEN 1: LOGIN PESERTA + TOKEN UJIAN
+         ===================================================== -->
+    <section id="screen-login" class="container login-section">
+      <div class="login-grid">
+        <div class="login-info-card">
+          <span class="eyebrow-pill">Sistem Ujian CAT Online</span>
+          <h1 id="login-hero-title">Ruang Ujian CAT Bimbel Cakra Henta</h1>
+          <p id="login-hero-desc">
+            Masukkan identitas peserta dan <strong>Token Sesi Ujian</strong> dari pengawas untuk memulai pengerjaan soal.
+          </p>
+
+          <div class="active-session-box" id="active-session-box">
+            <span class="session-live-label"><span class="live-dot"></span> Sesi Ujian Terbuka</span>
+            <strong id="info-session-title">Tryout Perdana CAT Terpadu — Batch 1</strong>
+            <div class="session-meta-pills">
+              <span id="info-session-q">8 Soal</span>
+              <span id="info-session-dur">30 Menit</span>
+              <span id="info-session-pass">Ambang Lulus 65</span>
+            </div>
+            <div class="token-hint-strip">
+              <span>Token Sesi Uji Coba:</span>
+              <code id="info-session-token">CAKRA26</code>
+            </div>
+          </div>
+
+          <div class="strict-rules-box">
+            <strong>Aturan Keamanan Ujian (Web Strict Mode):</strong>
+            <ul>
+              <li><strong>Auto-Fullscreen:</strong> Layar otomatis penuh saat klik Mulai Ujian.</li>
+              <li><strong>Kunci Layar Instan:</strong> Keluar fullscreen (<code>Esc</code>), pindah tab, atau minimize langsung memburamkan soal sementara timer tetap berjalan.</li>
+              <li><strong>Auto-Submit Paksa:</strong> Mencapai <strong id="info-max-viol">3x pelanggaran</strong> otomatis mengumpulkan ujian.</li>
+            </ul>
+          </div>
+        </div>
+
+        <form id="participant-login-form" class="login-form-card" novalidate>
+          <h2>Masuk Ruang Ujian</h2>
+          <p class="form-sub">Pastikan koneksi stabil sebelum memulai timer.</p>
+
+          <div class="form-group">
+            <label for="input-participant-name">Nama Lengkap Peserta</label>
+            <input type="text" id="input-participant-name" placeholder="Contoh: Andi Pratama" required maxlength="60" />
+          </div>
+          <div class="form-group">
+            <label for="input-participant-code">Nomor Peserta / Kelas</label>
+            <input type="text" id="input-participant-code" placeholder="Contoh: CH-001 / Kelas Polri A" required maxlength="30" />
+          </div>
+          <div class="form-group">
+            <label for="input-exam-token">Token Sesi Ujian</label>
+            <input type="text" id="input-exam-token" placeholder="Masukkan token (contoh: CAKRA26)" required maxlength="20" autocomplete="off" />
+          </div>
+
+          <div id="login-error-box" class="login-error-box hidden" role="alert"></div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">
+            Mulai Ujian CAT Sekarang →
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 2: RUANG UJIAN CAT (WEB STRICT MODE)
+         ===================================================== -->
+    <section id="screen-exam" class="exam-section hidden">
+      <!-- CUSTOM IN-DOM MODAL KONFIRMASI SUBMIT (AMAN DI FULLSCREEN) -->
+      <div id="exam-submit-modal" class="exam-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="submit-modal-title">
+        <div class="exam-modal-card">
+          <span class="modal-icon-badge" aria-hidden="true">📋</span>
+          <h3 id="submit-modal-title">Konfirmasi Kumpulkan Ujian</h3>
+          <p id="submit-modal-desc">Pastikan seluruh jawaban telah diperiksa.</p>
+          <div class="submit-summary-pills">
+            <div class="s-pill ok"><span>Dijawab</span><strong id="submit-count-answered">0</strong></div>
+            <div class="s-pill warn"><span>Ragu-ragu</span><strong id="submit-count-doubt">0</strong></div>
+            <div class="s-pill muted"><span>Kosong</span><strong id="submit-count-empty">0</strong></div>
+          </div>
+          <div class="modal-actions-grid">
+            <button type="button" id="btn-cancel-submit" class="btn btn-outline btn-lg">Periksa Lagi</button>
+            <button type="button" id="btn-confirm-submit" class="btn btn-danger btn-lg">Ya, Kumpulkan</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STRICT LOCK OVERLAY -->
+      <div id="exam-lock-overlay" class="exam-lock-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+        <div class="exam-lock-card">
+          <span class="lock-icon-badge" aria-hidden="true">🔒</span>
+          <span class="lock-pill" id="lock-violation-pill">PELANGGARAN 1 / 3</span>
+          <h3 id="lock-title">Ruang Ujian Terkunci</h3>
+          <p id="lock-reason">Anda keluar dari fullscreen atau berpindah tab/aplikasi.</p>
+          <div class="lock-timer-strip">
+            <span>Timer Tetap Berjalan:</span>
+            <strong id="lock-overlay-timer">30:00</strong>
+          </div>
+          <p class="lock-warn-note">Mencapai batas pelanggaran akan otomatis mengakhiri &amp; mengumpulkan ujian Anda.</p>
+          <button type="button" id="btn-resume-fullscreen" class="btn btn-primary btn-lg btn-block">
+            Kembali ke Fullscreen &amp; Lanjutkan
+          </button>
+        </div>
+      </div>
+
+      <!-- TOPBAR UJIAN -->
+      <div class="exam-topbar">
+        <div class="exam-topbar-left">
+          <strong id="exam-topbar-brand">BIMBEL CAKRA HENTA — CAT</strong>
+          <span id="exam-active-user">Peserta: -</span>
+        </div>
+        <div class="exam-topbar-right">
+          <div class="proctor-chip" id="proctor-chip">
+            <span class="proctor-dot"></span>
+            <span>Strict Lock</span>
+            <strong id="proctor-count-badge">0 / 3</strong>
+          </div>
+          <div class="timer-chip" aria-live="polite">
+            <span>Sisa Waktu</span>
+            <strong id="exam-timer">30:00</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- WORKSPACE SOAL + NAVIGASI -->
+      <div class="exam-workspace" id="exam-workspace">
+        <div class="question-panel">
+          <div class="q-header">
+            <div>
+              <span class="q-num" id="q-number">Soal No. 1</span>
+              <span class="q-cat" id="q-category">Kategori</span>
+            </div>
+            <button type="button" id="btn-reset-ans" class="btn-link">Kosongkan Jawaban</button>
+          </div>
+
+          <div class="q-body anti-cheat-locked" id="q-body-zone">
+            <p id="q-text" class="q-text"></p>
+            <div id="q-options" class="q-options" role="radiogroup" aria-label="Pilihan Jawaban"></div>
+          </div>
+
+          <div class="q-footer">
+            <button type="button" id="btn-prev" class="btn btn-outline">← Sebelumnya</button>
+            <label class="doubt-toggle">
+              <input type="checkbox" id="chk-doubt" />
+              <span>Ragu-ragu</span>
+            </label>
+            <button type="button" id="btn-next" class="btn btn-primary">Selanjutnya →</button>
+          </div>
+        </div>
+
+        <aside class="nav-sidebar" aria-label="Navigasi Nomor Soal">
+          <div class="nav-sidebar-head">
+            <strong>Navigasi Nomor Soal</strong>
+            <div class="legend">
+              <span><i class="dot ok"></i> Dijawab</span>
+              <span><i class="dot warn"></i> Ragu</span>
+              <span><i class="dot empty"></i> Kosong</span>
+            </div>
+          </div>
+          <div id="nav-num-grid" class="nav-num-grid"></div>
+          <div id="progress-summary" class="progress-summary">Terjawab: 0 / 0</div>
+          <button type="button" id="btn-finish-exam" class="btn btn-danger btn-block">
+            Selesai &amp; Kumpulkan Ujian
+          </button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 3: HASIL SKOR & PEMBAHASAN
+         ===================================================== -->
+    <section id="screen-result" class="container result-section hidden">
+      <div class="result-card">
+        <div class="result-head">
+          <div>
+            <span class="eyebrow-pill">Hasil Ujian Tersimpan ke Admin</span>
+            <h2 id="res-title">Hasil Ujian CAT Bimbel Cakra Henta</h2>
+            <p id="res-subtitle"></p>
+          </div>
+          <div class="score-box">
+            <small>SKOR AKHIR</small>
+            <strong id="res-score">0</strong>
+            <span id="res-badge" class="pass-badge">LULUS</span>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box"><span>Total Soal</span><strong id="st-total">0</strong></div>
+          <div class="stat-box"><span>Benar</span><strong id="st-correct" class="text-ok">0</strong></div>
+          <div class="stat-box"><span>Salah</span><strong id="st-wrong" class="text-err">0</strong></div>
+          <div class="stat-box"><span>Kosong</span><strong id="st-empty">0</strong></div>
+          <div class="stat-box"><span>Pelanggaran</span><strong id="st-viol" class="text-warn">0x</strong></div>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" id="btn-back-login" class="btn btn-outline">Kembali ke Beranda Ujian</button>
+          <a href="./admin/" class="btn btn-primary">Lihat Rekap di Panel Admin →</a>
+        </div>
+      </div>
+
+      <div class="review-wrap">
+        <h3>Kunci Jawaban &amp; Pembahasan</h3>
+        <div id="res-review-list" class="review-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="portal-footer" id="portal-footer">
+    <div class="container footer-inner">
+      <span id="footer-brand-copy">© 2026 Bimbel Cakra Henta — Powered by <a href="https://cat.wadiweb.my.id" target="_blank" rel="noopener">Wadiweb CAT</a></span>
+      <a href="./admin/">Panel Admin Bimbel →</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./exam.js"></script>
+</body>
+</html>

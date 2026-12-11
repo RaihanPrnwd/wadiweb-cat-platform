@@ -236,13 +236,21 @@ server {
     }
 }
 
-# 2. Portal Klien Aktif (${clients.length} tenant terdaftar)
+# 2. Portal Klien Aktif — CAT Siswa (/) + Admin Klien (/admin/)
 server {
     listen 80;
-    server_name ${INFRA_CONFIG.rootPortalDomain} ${clientServerNames || "*.cat.wadiweb.my.id"};
+    server_name ${clientServerNames || "*.cat.wadiweb.my.id"};
 
-    root /var/www/wadiweb-cat;
+    root /var/www/wadiweb-cat/client;
     index index.html;
+
+    location /assets/ {
+        alias /var/www/wadiweb-cat/assets/;
+    }
+
+    location /admin/ {
+        try_files $uri $uri/ /admin/index.html;
+    }
 
     location / {
         try_files $uri $uri/ /index.html;
@@ -250,7 +258,7 @@ server {
 }
 
 # Aktifkan SSL HTTPS otomatis setelah DNS Cloudflare diarahkan ke ${INFRA_CONFIG.serverIp}:
-# sudo certbot --nginx -d ${INFRA_CONFIG.adminDomain} -d ${INFRA_CONFIG.rootPortalDomain}${clients.map((c) => ` -d ${c.subdomain}`).join("")}`;
+# sudo certbot --nginx -d ${INFRA_CONFIG.adminDomain}${clients.map((c) => ` -d ${c.subdomain}`).join("")}`;
 }
 
 export function buildMonitoringCsv(rows) {
