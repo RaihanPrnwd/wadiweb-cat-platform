@@ -386,9 +386,19 @@ const xlsOut = buildStyledExcelWorkbook(rankedAll, TENANT_PRESETS.cakrahenta, { 
 assert.ok(xlsOut.includes("urn:schemas-microsoft-com:office:excel"), "Export Excel harus berformat SpreadsheetML/Excel");
 assert.ok(xlsOut.includes("BIMBEL CAKRA HENTA"), "Export Excel harus memuat kop resmi Bimbel Cakra Henta");
 
+const emptyXls = buildStyledExcelWorkbook([], TENANT_PRESETS.cakrahenta, { status: "all" });
+assert.ok(emptyXls.includes("Belum ada data peserta pada filter ini"), "Export Excel kosong harus tetap menghasilkan baris placeholder");
+
 const pdfHtml = buildPrintablePdfHtml(rankedAll, TENANT_PRESETS.cakrahenta, { status: "all" });
 assert.ok(pdfHtml.includes("@page { size: A4 landscape;"), "Template PDF harus menggunakan layout A4 Landscape");
 assert.ok(pdfHtml.includes("Koordinator / Pengawas Ujian"), "Template PDF harus memuat blok pengesahan resmi");
+
+const emptyPdf = buildPrintablePdfHtml([], TENANT_PRESETS.cakrahenta, { status: "all" });
+assert.ok(emptyPdf.includes("Belum ada data peserta pada filter ini"), "Template PDF kosong harus tetap valid untuk pratinjau");
+
+const clientAdminJs = fs.readFileSync(new URL("./client/admin/clientAdmin.js", import.meta.url), "utf8");
+assert.ok(clientAdminJs.includes("triggerFileDownload") && clientAdminJs.includes("document.body.appendChild(a)"), "Download Excel/CSV harus menempelkan anchor ke DOM sebelum klik");
+assert.ok(clientAdminJs.includes("printHtmlViaIframe") && !clientAdminJs.includes('window.open("", "_blank")'), "Cetak PDF harus memakai hidden iframe agar tidak diblokir popup blocker");
 
 // 11. Validasi Live Monitoring, Spectate Modal & End-to-End Native Node.js API Server
 assert.ok(clientAdminHtml.includes('data-panel="live"'), "Admin klien harus punya panel Monitor & Spectate Live");

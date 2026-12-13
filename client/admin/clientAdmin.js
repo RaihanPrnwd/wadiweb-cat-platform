@@ -26,7 +26,39 @@ let activeBankExamId = "";
 let liveSessionsCache = [];
 let activeSpectateSessionId = null;
 let livePollInterval = null;
+let lastFinishedLiveCount = -1;
 let toastTimer = null;
+
+function triggerFileDownload(content, mimeType, filename) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2500);
+}
+
+function printHtmlViaIframe(html) {
+  // ponytail: native browser print-to-PDF via hidden iframe; upgrade to server PDF renderer if headless batch export needed
+  document.getElementById("pdf-print-iframe")?.remove();
+  const iframe = document.createElement("iframe");
+  iframe.id = "pdf-print-iframe";
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+  document.body.appendChild(iframe);
+  const doc = iframe.contentWindow?.document || iframe.contentDocument;
+  doc.open();
+  doc.write(html);
+  doc.close();
+  setTimeout(() => {
+    iframe.contentWindow?.focus();
+    iframe.contentWindow?.print();
+  }, 180);
+}
 
 function showToast(msg) {
   const el = document.getElementById("admin-toast");
@@ -126,6 +158,9 @@ function switchView(viewId) {
   });
   document.getElementById("topbar-title").textContent = titles[viewId] || titles.dashboard;
   setSidebarOpen(false);
+  if (viewId === "results" || viewId === "dashboard") {
+    renderAll();
+  }
 }
 
 function setSidebarOpen(open) {
@@ -636,6 +671,12 @@ async function pollLiveMonitor() {
   const { sessions } = await fetchLiveSessionsAsync(slug);
   liveSessionsCache = sessions || [];
 
+  const finishedCount = liveSessionsCache.filter((s) => s.status === "Selesai").length;
+  if (lastFinishedLiveCount >= 0 && finishedCount !== lastFinishedLiveCount) {
+    renderAll();
+  }
+  lastFinishedLiveCount = finishedCount;
+
   const onlineCount = liveSessionsCache.filter((s) => s.isOnline).length;
   const lockedCount = liveSessionsCache.filter((s) => s.isLocked).length;
   const totalViol = liveSessionsCache.reduce((sum, s) => sum + Number(s.violations || 0), 0);
@@ -1117,60 +1158,44 @@ async function init() {
 
   // Export Excel Profesional (.xls)
   document.getElementById("btn-export-excel").addEventListener("click", () => {
+    if (!store) return;
     const filters = getActiveRekapFilters();
     const rows = filterAndSortSubmissions(store.submissions, filters);
-    if (!rows.length) {
-      showToast("Belum ada data peserta untuk diekspor ke Excel.");
-      return;
-    }
     const html = buildStyledExcelWorkbook(rows, store.branding, filters);
-    const blob = new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `Rekap-Nilai-CAT-${store.branding.slug}-${new Date().toISOString().slice(0, 10)}.xls`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast(`Laporan Excel (${rows.length} peserta) berhasil diunduh!`);
+    const filename = `Rekap-Nilai-CAT-${store.branding.slug}-${new Date().toISOString().slice(0, 10)}.xls`;
+    triggerFileDownload(html, "application/vnd.ms-excel;charset=utf-8;", filename);
+    showToast(
+      rows.length
+        ? `Laporan Excel (${rows.length} peserta) berhasil diunduh!`
+        : "Data masih kosong (0 peserta) — template laporan Excel tetap diunduh."
+    );
   });
 
-  // Export / Cetak PDF Resmi (A4 Landscape)
+  // Export / Cetak PDF Resmi (A4 Landscape) via hidden iframe (anti popup-blocker)
   document.getElementById("btn-export-pdf").addEventListener("click", () => {
+    if (!store) return;
     const filters = getActiveRekapFilters();
     const rows = filterAndSortSubmissions(store.submissions, filters);
-    if (!rows.length) {
-      showToast("Belum ada data peserta untuk dicetak ke PDF.");
-      return;
-    }
     const html = buildPrintablePdfHtml(rows, store.branding, filters);
-    const win = window.open("", "_blank");
-    if (!win) {
-      showToast("Popup diblokir browser — izinkan popup untuk pratinjau cetak PDF.");
-      return;
-    }
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
-    win.focus();
-    setTimeout(() => win.print(), 350);
+    printHtmlViaIframe(html);
+    showToast(
+      rows.length
+        ? `Dialog Cetak / Simpan PDF (${rows.length} peserta) dibuka — pilih Save as PDF.`
+        : "Data masih kosong (0 peserta) — pratinjau cetak PDF template tetap dibuka."
+    );
   });
 
   document.getElementById("btn-export-csv").addEventListener("click", () => {
+    if (!store) return;
     const filters = getActiveRekapFilters();
     const rows = filterAndSortSubmissions(store.submissions, filters);
-    if (!rows.length) {
-      showToast("Belum ada data untuk diekspor.");
-      return;
-    }
     const csv = buildClientResultsCsv(rows);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `rekap-nilai-${store.branding.slug}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast("CSV Rekap Nilai diunduh!");
+    triggerFileDownload(csv, "text/csv;charset=utf-8;", `rekap-nilai-${store.branding.slug}.csv`);
+    showToast(
+      rows.length
+        ? `CSV Rekap Nilai (${rows.length} peserta) diunduh!`
+        : "Data masih kosong (0 peserta) — header CSV tetap diunduh."
+    );
   });
 
   document.getElementById("btn-clear-results").addEventListener("click", async () => {

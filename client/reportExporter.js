@@ -250,7 +250,7 @@ export function buildStyledExcelWorkbook(rows, branding = {}, filters = {}) {
       </tr>
     </thead>
     <tbody>
-      ${tableRowsHtml}
+      ${tableRowsHtml || `<tr><td colspan="13" style="border:1px solid #cbd5e1;padding:14px;text-align:center;color:#64748b;">Belum ada data peserta pada filter ini.</td></tr>`}
     </tbody>
     <tr><td colspan="13" style="height:18px;"></td></tr>
     <tr>
