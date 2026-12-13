@@ -44,6 +44,8 @@ import {
   buildStyledExcelWorkbook,
   buildPrintablePdfHtml
 } from "./client/reportExporter.js";
+import os from "node:os";
+import path from "node:path";
 
 // 1. Validasi brand, navigasi multi-halaman & struktur 3 kelas paket
 assert.equal(BRAND_CONFIG.targetDomain, "cat.wadiweb.my.id");
@@ -387,5 +389,90 @@ assert.ok(xlsOut.includes("BIMBEL CAKRA HENTA"), "Export Excel harus memuat kop 
 const pdfHtml = buildPrintablePdfHtml(rankedAll, TENANT_PRESETS.cakrahenta, { status: "all" });
 assert.ok(pdfHtml.includes("@page { size: A4 landscape;"), "Template PDF harus menggunakan layout A4 Landscape");
 assert.ok(pdfHtml.includes("Koordinator / Pengawas Ujian"), "Template PDF harus memuat blok pengesahan resmi");
+
+// 11. Validasi Live Monitoring, Spectate Modal & End-to-End Native Node.js API Server
+assert.ok(clientAdminHtml.includes('data-panel="live"'), "Admin klien harus punya panel Monitor & Spectate Live");
+assert.ok(clientAdminHtml.includes("spectate-modal"), "Admin klien harus punya modal Spectate Live siswa");
+assert.ok(clientAdminHtml.includes("btn-spec-force-submit"), "Spectate modal harus punya kontrol Force Submit");
+
+const tmpApiDir = fs.mkdtempSync(path.join(os.tmpdir(), "wadiweb-cat-api-test-"));
+process.env.CAT_DATA_DIR = tmpApiDir;
+const { createCatApiServer } = await import("./server/catApiServer.mjs");
+const apiSrv = createCatApiServer();
+await new Promise((resolve) => apiSrv.listen(0, "127.0.0.1", resolve));
+const apiPort = apiSrv.address().port;
+const apiBase = `http://127.0.0.1:${apiPort}`;
+
+try {
+  const health = await (await fetch(`${apiBase}/api/health`)).json();
+  assert.equal(health.ok, true);
+
+  // Heartbeat siswa online
+  const hb1 = await (
+    await fetch(`${apiBase}/api/tenant/cakrahenta/live/heartbeat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId: "sess-test-1",
+        participantName: "Andi Pratama",
+        participantCode: "CH-001",
+        examTitle: "TO AKPOL",
+        currentNumber: 5,
+        totalQuestions: 35,
+        answeredCount: 4,
+        progressPct: 11,
+        violations: 1,
+        maxViolations: 3,
+        isLocked: false,
+        status: "Aktif Mengerjakan"
+      })
+    })
+  ).json();
+  assert.equal(hb1.ok, true);
+  assert.equal(hb1.command, null);
+
+  // Admin melihat siswa di daftar Live Monitor
+  const liveList = await (await fetch(`${apiBase}/api/tenant/cakrahenta/live`)).json();
+  assert.equal(liveList.sessions.length, 1);
+  assert.equal(liveList.sessions[0].participantName, "Andi Pratama");
+  assert.equal(liveList.sessions[0].isOnline, true);
+
+  // Admin mengirim perintah remote Force Submit dari Spectate Modal
+  const cmdResp = await (
+    await fetch(`${apiBase}/api/tenant/cakrahenta/live/sess-test-1/command`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command: "force_submit" })
+    })
+  ).json();
+  assert.equal(cmdResp.ok, true);
+
+  // Heartbeat berikutnya menerima perintah force_submit
+  const hb2 = await (
+    await fetch(`${apiBase}/api/tenant/cakrahenta/live/heartbeat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: "sess-test-1", participantName: "Andi Pratama" })
+    })
+  ).json();
+  assert.equal(hb2.command, "force_submit", "Perintah Force Submit dari Spectate harus diterima siswa");
+
+  // Siswa mengirim submission hasil ujian -> tersimpan atomik di server
+  const subResp = await (
+    await fetch(`${apiBase}/api/tenant/cakrahenta/submissions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId: "sess-test-1",
+        submission: { id: "sub-1", participantName: "Andi Pratama", participantCode: "CH-001", totalScore: 425, maxScore: 500, score100: 85, passed: true, statusLabel: "Lulus Ambang", violations: 1, maxViolations: 3 }
+      })
+    })
+  ).json();
+  assert.equal(subResp.ok, true);
+  assert.equal(subResp.totalSubmissions, 1);
+} finally {
+  apiSrv.close();
+  fs.rmSync(tmpApiDir, { recursive: true, force: true });
+}
 
 console.log("ALL TESTS PASSED");

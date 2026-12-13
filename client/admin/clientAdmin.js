@@ -3,6 +3,9 @@ import {
   loadTenantStoreAsync,
   saveTenantStoreAsync,
   resetTenantStoreClean,
+  fetchLiveSessionsAsync,
+  sendAdminLiveCommandAsync,
+  clearLiveSessionsAsync,
   subscribeTenantSync,
   buildClientResultsCsv,
   DEFAULT_SCORING_CONFIG
@@ -20,6 +23,9 @@ const LETTERS = ["A", "B", "C", "D", "E"];
 let store = null;
 let parsedCreateQuestions = null;
 let activeBankExamId = "";
+let liveSessionsCache = [];
+let activeSpectateSessionId = null;
+let livePollInterval = null;
 let toastTimer = null;
 
 function showToast(msg) {
@@ -105,6 +111,7 @@ function switchView(viewId) {
     dashboard: `Dashboard ${store?.branding?.name || "Bimbel"}`,
     exams: "Buat & Kelola Ujian CAT",
     questions: "Bank Soal per Ujian",
+    live: "Monitor & Spectate Live Siswa",
     results: "Rekap Nilai & Anti-Cheat",
     settings: "Branding & Pengaturan Portal"
   };
@@ -616,10 +623,194 @@ async function previewExamDocxUpload() {
   }
 }
 
+function formatTimerShort(sec) {
+  const s = Math.max(0, Number(sec || 0));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+}
+
+async function pollLiveMonitor() {
+  if (!store) return;
+  const slug = store.branding.slug;
+  const { sessions } = await fetchLiveSessionsAsync(slug);
+  liveSessionsCache = sessions || [];
+
+  const onlineCount = liveSessionsCache.filter((s) => s.isOnline).length;
+  const lockedCount = liveSessionsCache.filter((s) => s.isLocked).length;
+  const totalViol = liveSessionsCache.reduce((sum, s) => sum + Number(s.violations || 0), 0);
+  const avgProg =
+    liveSessionsCache.length > 0
+      ? Math.round(liveSessionsCache.reduce((sum, s) => sum + Number(s.progressPct || 0), 0) / liveSessionsCache.length)
+      : 0;
+
+  const navLive = document.getElementById("nav-live-count");
+  if (navLive) navLive.textContent = String(onlineCount);
+
+  const kpiEl = document.getElementById("live-kpi-strip");
+  if (kpiEl) {
+    kpiEl.innerHTML = `
+      <div class="rekap-stat-card ok">
+        <small>Sedang Aktif Online</small>
+        <strong>${onlineCount} Siswa</strong>
+        <span>Dari ${liveSessionsCache.length} sesi terpantau</span>
+      </div>
+      <div class="rekap-stat-card" style="border-left-color:#dc2626;">
+        <small>Terkunci Anti-Cheat</small>
+        <strong>${lockedCount} Siswa</strong>
+        <span>Keluar fullscreen / pindah tab</span>
+      </div>
+      <div class="rekap-stat-card">
+        <small>Rata-rata Progress</small>
+        <strong>${avgProg}%</strong>
+        <span>Pengerjaan soal berlangsung</span>
+      </div>
+      <div class="rekap-stat-card gold">
+        <small>Total Pelanggaran Live</small>
+        <strong>${totalViol}x</strong>
+        <span>Terpantau Web Strict Mode</span>
+      </div>
+    `;
+  }
+
+  const filterStatus = document.getElementById("f-live-status")?.value || "all";
+  const filtered = liveSessionsCache.filter((s) => {
+    if (filterStatus === "online") return s.isOnline && !s.isLocked;
+    if (filterStatus === "locked") return Boolean(s.isLocked);
+    if (filterStatus === "finished") return s.status === "Selesai";
+    return true;
+  });
+
+  const gridEl = document.getElementById("live-students-grid");
+  if (gridEl) {
+    gridEl.innerHTML = filtered.length
+      ? filtered
+          .map((s) => {
+            const cardCls = s.isLocked ? "is-locked" : s.isOnline ? "is-online" : "";
+            const badgeCls = s.isLocked ? "err" : s.isOnline ? "ok" : s.status === "Selesai" ? "trial" : "err";
+            return `
+              <article class="live-student-card ${cardCls}">
+                <div class="live-card-head">
+                  <div>
+                    <strong>${escapeHtml(s.participantName)}</strong>
+                    <small>${escapeHtml(s.participantCode)} • ${escapeHtml(s.device || "Browser")}</small>
+                    <small style="color:var(--primary);font-weight:600;">${escapeHtml(s.examTitle)}</small>
+                  </div>
+                  <span class="status-badge ${badgeCls}">${escapeHtml(s.status)}</span>
+                </div>
+
+                <div class="live-progress-row">
+                  <div class="live-progress-meta">
+                    <span>Soal aktif: <strong>#${s.currentNumber || 1}</strong> (${s.answeredCount || 0}/${s.totalQuestions || 0})</span>
+                    <strong>${s.progressPct || 0}%</strong>
+                  </div>
+                  <div class="live-progress-track">
+                    <div class="live-progress-fill" style="width:${Math.min(100, s.progressPct || 0)}%"></div>
+                  </div>
+                </div>
+
+                <div class="live-mini-stats">
+                  <div><small>Sisa Waktu</small><strong>${formatTimerShort(s.remainingSeconds)}</strong></div>
+                  <div><small>Skor Live</small><strong>${s.liveScore ?? 0} / ${s.maxScore ?? 0}</strong></div>
+                  <div><small>Pelanggaran</small><strong style="color:${(s.violations || 0) > 0 ? "var(--danger)" : "var(--emerald)"}">${s.violations || 0} / ${s.maxViolations || 3}</strong></div>
+                </div>
+
+                <button type="button" class="btn btn-primary btn-sm btn-block" data-spectate-id="${escapeHtml(s.sessionId)}">
+                  👁️ Spectate Live Siswa
+                </button>
+              </article>
+            `;
+          })
+          .join("")
+      : `<div class="empty-state" style="grid-column:1/-1;">Belum ada siswa yang sedang aktif mengerjakan ujian pada filter ini. Begitu siswa login di Portal Siswa, statistik real-time otomatis muncul di sini setiap 2,5 detik.</div>`;
+  }
+
+  if (activeSpectateSessionId) {
+    renderSpectateModalContent(activeSpectateSessionId);
+  }
+}
+
+function renderSpectateModalContent(sessionId) {
+  const s = liveSessionsCache.find((item) => item.sessionId === sessionId);
+  if (!s) return;
+
+  const badgeCls = s.isLocked ? "err" : s.isOnline ? "ok" : "trial";
+  const pill = document.getElementById("spec-status-pill");
+  pill.className = `status-badge ${badgeCls}`;
+  pill.textContent = s.isOnline ? `● ${s.status}` : s.status;
+
+  document.getElementById("spec-student-name").textContent = `${s.participantName} (${s.participantCode})`;
+  document.getElementById("spec-student-meta").textContent = `${s.examTitle} • ${s.device || "Browser"} • Sisa Waktu: ${formatTimerShort(s.remainingSeconds)}`;
+
+  document.getElementById("spec-stats-grid").innerHTML = `
+    <div class="rekap-stat-card navy"><small>Progress</small><strong>${s.answeredCount || 0} / ${s.totalQuestions || 0}</strong><span>${s.progressPct || 0}% terjawab • ${s.doubtCount || 0} ragu</span></div>
+    <div class="rekap-stat-card"><small>Skor Sementara</small><strong>${s.liveScore ?? 0}</strong><span>Maks ${s.maxScore ?? 0} • Akurasi ${s.liveAccuracy ?? 0}%</span></div>
+    <div class="rekap-stat-card ok"><small>Benar / Salah / Kosong</small><strong>${s.liveCorrect ?? 0} / ${s.liveWrong ?? 0} / ${s.emptyCount ?? 0}</strong><span>Update real-time</span></div>
+    <div class="rekap-stat-card gold"><small>Anti-Cheat Strict</small><strong>${s.violations || 0} / ${s.maxViolations || 3}</strong><span>${s.isLocked ? "Layar sedang terkunci" : "Fullscreen normal"}</span></div>
+  `;
+
+  const cq = s.currentQuestion;
+  const cqBox = document.getElementById("spec-current-q");
+  if (cq) {
+    cqBox.innerHTML = `
+      <div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+        <strong>Soal No. ${cq.number} (${escapeHtml(cq.category || "CAT")})</strong>
+        ${cq.hasImage ? `<span class="status-badge ok">Soal Bergambar</span>` : ""}
+      </div>
+      <p style="white-space:pre-line;">${escapeHtml(cq.text)}</p>
+      ${(cq.options || [])
+        .map((opt, idx) => {
+          const isChosen = cq.selectedIndex === idx;
+          const isKey = cq.answerIndex === idx;
+          const tag = isChosen
+            ? `<span>${isKey ? "✓ Dipilih Siswa (Benar)" : "✗ Dipilih Siswa (Salah)"}</span>`
+            : isKey
+              ? `<span style="color:var(--emerald);font-weight:700;">Kunci</span>`
+              : "";
+          return `<div class="spec-opt-row ${isChosen ? "chosen" : ""} ${isKey ? "is-key" : ""}"><span>${LETTERS[idx]}. ${escapeHtml(opt)}</span>${tag}</div>`;
+        })
+        .join("")}
+    `;
+  } else {
+    cqBox.innerHTML = `<div class="empty-state">Tidak ada soal aktif saat ini.</div>`;
+  }
+
+  document.getElementById("spec-nav-grid").innerHTML = (s.questionStates || [])
+    .map(
+      (q) => `<div class="spec-nav-cell ${q.state} ${q.isCurrent ? "current" : ""}" title="Soal #${q.num}: ${q.state}">${q.num}</div>`
+    )
+    .join("");
+
+  const logs = s.violationLogs || [];
+  document.getElementById("spec-viol-logs").innerHTML = logs.length
+    ? logs
+        .map((l) => `<div class="spec-viol-item"><strong>[${escapeHtml(l.time)}]</strong> ${escapeHtml(l.reason)}</div>`)
+        .join("")
+    : `<div class="empty-state" style="padding:0.75rem;">Bersih — belum ada pelanggaran tercatat.</div>`;
+
+  const isDone = s.status === "Selesai";
+  document.getElementById("btn-spec-unlock").disabled = isDone;
+  document.getElementById("btn-spec-reset-viol").disabled = isDone;
+  document.getElementById("btn-spec-force-submit").disabled = isDone;
+}
+
+function startLivePolling() {
+  if (livePollInterval) clearInterval(livePollInterval);
+  pollLiveMonitor();
+  livePollInterval = setInterval(() => {
+    if (sessionStorage.getItem(AUTH_SESSION_KEY) === "1") {
+      pollLiveMonitor();
+    }
+  }, 2500);
+}
+
 async function setLoggedIn(isAuth) {
   document.getElementById("admin-login-gate").classList.toggle("hidden", isAuth);
   document.getElementById("client-admin-app").classList.toggle("hidden", !isAuth);
-  if (isAuth) await renderAll();
+  if (isAuth) {
+    await renderAll();
+    startLivePolling();
+  }
 }
 
 async function init() {
@@ -708,7 +899,49 @@ async function init() {
         await renderAll();
         showToast("Soal dihapus.");
       }
+      return;
     }
+
+    const specBtn = e.target.closest("[data-spectate-id]");
+    if (specBtn) {
+      activeSpectateSessionId = specBtn.getAttribute("data-spectate-id");
+      renderSpectateModalContent(activeSpectateSessionId);
+      document.getElementById("spectate-modal").classList.remove("hidden");
+    }
+  });
+
+  // Live Monitor & Spectate controls
+  document.getElementById("f-live-status").addEventListener("change", pollLiveMonitor);
+  document.getElementById("btn-refresh-live").addEventListener("click", () => {
+    pollLiveMonitor();
+    showToast("Data live monitor diperbarui.");
+  });
+  document.getElementById("btn-clear-live-finished").addEventListener("click", async () => {
+    await clearLiveSessionsAsync(store.branding.slug, "finished");
+    await pollLiveMonitor();
+    showToast("Sesi yang sudah selesai/offline dibersihkan.");
+  });
+  document.getElementById("btn-close-spectate").addEventListener("click", () => {
+    activeSpectateSessionId = null;
+    document.getElementById("spectate-modal").classList.add("hidden");
+  });
+  document.getElementById("btn-spec-unlock").addEventListener("click", async () => {
+    if (!activeSpectateSessionId) return;
+    await sendAdminLiveCommandAsync(store.branding.slug, activeSpectateSessionId, "unlock");
+    await pollLiveMonitor();
+    showToast("Perintah buka kunci layar dikirim ke perangkat siswa.");
+  });
+  document.getElementById("btn-spec-reset-viol").addEventListener("click", async () => {
+    if (!activeSpectateSessionId) return;
+    await sendAdminLiveCommandAsync(store.branding.slug, activeSpectateSessionId, "reset_violations");
+    await pollLiveMonitor();
+    showToast("Perintah reset pelanggaran (0/3) dikirim ke perangkat siswa.");
+  });
+  document.getElementById("btn-spec-force-submit").addEventListener("click", async () => {
+    if (!activeSpectateSessionId) return;
+    await sendAdminLiveCommandAsync(store.branding.slug, activeSpectateSessionId, "force_submit");
+    await pollLiveMonitor();
+    showToast("Perintah Paksa Kumpulkan dikirim! Ujian siswa segera terkumpul otomatis.");
   });
 
   document.getElementById("btn-open-sidebar").addEventListener("click", () => setSidebarOpen(true));

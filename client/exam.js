@@ -2,6 +2,8 @@ import {
   resolveTenantPreset,
   loadTenantStoreAsync,
   saveTenantStoreAsync,
+  submitExamResultAsync,
+  sendLiveHeartbeatAsync,
   subscribeTenantSync,
   prepareExamQuestions,
   scoreClientExam,
@@ -31,17 +33,45 @@ function formatPts(n) {
   return v > 0 ? `+${v}` : String(v);
 }
 
+function detectDeviceLabel() {
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  const os = /Android/i.test(ua)
+    ? "Android"
+    : /iPhone|iPad|iPod/i.test(ua)
+      ? "iOS"
+      : /Windows/i.test(ua)
+        ? "Windows"
+        : /Mac OS X/i.test(ua)
+          ? "macOS"
+          : "Linux";
+  const browser = /Edg\//i.test(ua)
+    ? "Edge"
+    : /Chrome\//i.test(ua)
+      ? "Chrome"
+      : /Firefox\//i.test(ua)
+        ? "Firefox"
+        : /Safari\//i.test(ua)
+          ? "Safari"
+          : "Browser";
+  return `${os} • ${browser}`;
+}
+
 const examState = {
+  sessionId: "",
   activeExam: null,
   questions: [], // Soal yang sudah diacak urutan + opsi per peserta
   participantName: "",
   participantCode: "",
+  deviceLabel: detectDeviceLabel(),
   currentIndex: 0,
   answers: {},
   doubts: {},
   remainingSeconds: 0,
   timerInterval: null,
+  heartbeatInterval: null,
   violations: 0,
+  violationLogs: [],
+  isLocked: false,
   lastViolationAt: 0,
   isExamActive: false
 };
@@ -139,7 +169,106 @@ function exitFullscreen() {
   }
 }
 
+function stopHeartbeat() {
+  if (examState.heartbeatInterval) {
+    clearInterval(examState.heartbeatInterval);
+    examState.heartbeatInterval = null;
+  }
+}
+
+function buildTelemetrySnapshot(overrideStatus = null) {
+  const exam = examState.activeExam;
+  const qs = examState.questions || [];
+  const sc = exam?.scoring || DEFAULT_SCORING_CONFIG;
+  const report = scoreClientExam(qs, examState.answers, sc, exam?.passingGrade ?? 0);
+  const curQ = qs[examState.currentIndex] || null;
+  const doubtCount = Object.values(examState.doubts).filter(Boolean).length;
+
+  const questionStates = qs.map((q, idx) => {
+    const ans = examState.answers[q.id];
+    const hasAns = typeof ans === "number";
+    const isDoubt = Boolean(examState.doubts[q.id]);
+    return {
+      num: idx + 1,
+      state: isDoubt ? "doubt" : hasAns ? "answered" : "empty",
+      isCurrent: idx === examState.currentIndex,
+      isCorrect: hasAns ? ans === q.answerIndex : null
+    };
+  });
+
+  return {
+    sessionId: examState.sessionId,
+    examId: exam?.id || "",
+    examTitle: exam?.title || "Ujian CAT",
+    participantName: examState.participantName,
+    participantCode: examState.participantCode,
+    device: examState.deviceLabel,
+    status:
+      overrideStatus ||
+      (examState.isLocked ? "Terkunci (Pelanggaran)" : "Aktif Mengerjakan"),
+    isLocked: examState.isLocked,
+    currentIndex: examState.currentIndex,
+    currentNumber: examState.currentIndex + 1,
+    totalQuestions: qs.length,
+    answeredCount: report.answered,
+    doubtCount,
+    emptyCount: report.unanswered,
+    progressPct: qs.length > 0 ? Math.round((report.answered / qs.length) * 100) : 0,
+    remainingSeconds: examState.remainingSeconds,
+    violations: examState.violations,
+    maxViolations: exam?.maxViolations || 3,
+    violationLogs: examState.violationLogs.slice(-10),
+    liveScore: report.totalScore,
+    maxScore: report.maxScore,
+    liveCorrect: report.correct,
+    liveWrong: report.wrong,
+    liveAccuracy: report.score100,
+    questionStates,
+    currentQuestion: curQ
+      ? {
+          number: examState.currentIndex + 1,
+          category: curQ.category,
+          text: String(curQ.question || "").slice(0, 320),
+          options: (curQ.options || []).slice(0, 5),
+          selectedIndex: typeof examState.answers[curQ.id] === "number" ? examState.answers[curQ.id] : null,
+          answerIndex: curQ.answerIndex,
+          hasImage: Boolean(curQ.imageDataUrl)
+        }
+      : null
+  };
+}
+
+async function pushLiveHeartbeat(overrideStatus = null) {
+  if (!examState.sessionId) return;
+  const slug = store?.branding?.slug || resolveTenantPreset().slug;
+  const resp = await sendLiveHeartbeatAsync(slug, buildTelemetrySnapshot(overrideStatus));
+  if (!examState.isExamActive || !resp?.command) return;
+
+  if (resp.command === "force_submit") {
+    await finishExam("admin_force_submit");
+  } else if (resp.command === "reset_violations") {
+    examState.violations = 0;
+    examState.violationLogs = [];
+    document.getElementById("proctor-chip").classList.remove("violated");
+    document.getElementById("proctor-count-badge").textContent = `0 / ${examState.activeExam?.maxViolations || 3}`;
+    setExamLocked(false);
+    pushLiveHeartbeat();
+  } else if (resp.command === "unlock") {
+    setExamLocked(false);
+    pushLiveHeartbeat();
+  }
+}
+
+function startHeartbeat() {
+  stopHeartbeat();
+  pushLiveHeartbeat();
+  examState.heartbeatInterval = setInterval(() => {
+    if (examState.isExamActive) pushLiveHeartbeat();
+  }, 3000);
+}
+
 function setExamLocked(locked, reason = "") {
+  examState.isLocked = locked;
   const overlay = document.getElementById("exam-lock-overlay");
   const ws = document.getElementById("exam-workspace");
   overlay.classList.toggle("hidden", !locked);
@@ -159,6 +288,11 @@ function recordViolation(reason) {
   examState.lastViolationAt = now;
 
   examState.violations += 1;
+  examState.violationLogs.push({
+    time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+    reason
+  });
+
   const maxV = examState.activeExam.maxViolations || 3;
   document.getElementById("proctor-chip").classList.add("violated");
   document.getElementById("proctor-count-badge").textContent = `${examState.violations} / ${maxV}`;
@@ -169,6 +303,7 @@ function recordViolation(reason) {
     return;
   }
   setExamLocked(true, reason);
+  pushLiveHeartbeat("Terkunci (Pelanggaran)");
 }
 
 function onFullscreenChange() {
@@ -276,6 +411,7 @@ function renderQuestion() {
       examState.answers[q.id] = Number(btn.getAttribute("data-opt"));
       renderQuestion();
       renderNavGrid();
+      pushLiveHeartbeat();
     });
   });
 
@@ -304,6 +440,7 @@ function renderNavGrid() {
       examState.currentIndex = Number(btn.getAttribute("data-idx"));
       renderQuestion();
       renderNavGrid();
+      pushLiveHeartbeat();
     });
   });
 
@@ -331,6 +468,7 @@ function closeSubmitModal() {
 }
 
 async function startExamSession(exam, name, code) {
+  examState.sessionId = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   examState.activeExam = exam;
   // Acak urutan soal + acak pilihan ganda otomatis sesuai setting ujian
   examState.questions = prepareExamQuestions(exam.questions || [], {
@@ -344,6 +482,8 @@ async function startExamSession(exam, name, code) {
   examState.doubts = {};
   examState.remainingSeconds = (exam.durationMinutes || 60) * 60;
   examState.violations = 0;
+  examState.violationLogs = [];
+  examState.isLocked = false;
   examState.lastViolationAt = 0;
   examState.isExamActive = true;
 
@@ -360,6 +500,7 @@ async function startExamSession(exam, name, code) {
   renderQuestion();
   renderNavGrid();
   startTimer();
+  startHeartbeat();
 }
 
 async function finishExam(reason = "manual") {
@@ -369,6 +510,7 @@ async function finishExam(reason = "manual") {
   detachStrictListeners();
   exitFullscreen();
   stopTimer();
+  stopHeartbeat();
 
   const exam = examState.activeExam;
   const sc = exam?.scoring || DEFAULT_SCORING_CONFIG;
@@ -376,13 +518,14 @@ async function finishExam(reason = "manual") {
   const statusLabel =
     reason === "violation_limit"
       ? "Auto-Submit (Pelanggaran)"
-      : report.passed
-        ? "Lulus Ambang"
-        : "Belum Lulus";
+      : reason === "admin_force_submit"
+        ? "Dikumpulkan Pengawas"
+        : report.passed
+          ? "Lulus Ambang"
+          : "Belum Lulus";
 
-  store = await loadTenantStoreAsync(resolveTenantPreset());
-  store.submissions.unshift({
-    id: `sub-${Date.now()}`,
+  const submissionPayload = {
+    id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
     examId: exam?.id || "ujian",
     examTitle: exam?.title || "Ujian CAT",
     participantName: examState.participantName,
@@ -399,8 +542,16 @@ async function finishExam(reason = "manual") {
     violations: examState.violations,
     maxViolations: exam?.maxViolations || 3,
     finishedAt: new Date().toLocaleString("id-ID")
-  });
-  await saveTenantStoreAsync(store);
+  };
+
+  const slug = store?.branding?.slug || resolveTenantPreset().slug;
+  const postedApi = await submitExamResultAsync(slug, submissionPayload, examState.sessionId);
+  if (!postedApi) {
+    store = await loadTenantStoreAsync(resolveTenantPreset());
+    store.submissions.unshift(submissionPayload);
+    await saveTenantStoreAsync(store);
+  }
+  await pushLiveHeartbeat("Selesai");
 
   document.getElementById("screen-exam").classList.add("hidden");
   document.getElementById("screen-result").classList.remove("hidden");
@@ -493,6 +644,7 @@ async function init() {
       examState.currentIndex -= 1;
       renderQuestion();
       renderNavGrid();
+      pushLiveHeartbeat();
     }
   });
 
@@ -500,6 +652,7 @@ async function init() {
     examState.currentIndex = (examState.currentIndex + 1) % examState.questions.length;
     renderQuestion();
     renderNavGrid();
+    pushLiveHeartbeat();
   });
 
   document.getElementById("chk-doubt").addEventListener("change", (e) => {
@@ -507,6 +660,7 @@ async function init() {
     if (q) {
       examState.doubts[q.id] = e.target.checked;
       renderNavGrid();
+      pushLiveHeartbeat();
     }
   });
 
@@ -517,6 +671,7 @@ async function init() {
       delete examState.doubts[q.id];
       renderQuestion();
       renderNavGrid();
+      pushLiveHeartbeat();
     }
   });
 
@@ -526,6 +681,7 @@ async function init() {
   document.getElementById("btn-resume-fullscreen").addEventListener("click", async () => {
     await enterFullscreen();
     setExamLocked(false);
+    pushLiveHeartbeat("Aktif Mengerjakan");
   });
   document.getElementById("btn-back-login").addEventListener("click", async () => {
     document.getElementById("screen-result").classList.add("hidden");

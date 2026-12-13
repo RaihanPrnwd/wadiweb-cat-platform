@@ -94,7 +94,14 @@ export async function resetTenantStoreClean(preset = resolveTenantPreset()) {
   const clean = createInitialTenantStore(preset);
   purgeLegacyTenantData(preset.slug);
   await saveTenantStoreAsync(clean, preset.slug);
+  try {
+    await fetch(`/api/tenant/${encodeURIComponent(preset.slug)}/live?mode=all`, { method: "DELETE" });
+  } catch { /* offline fallback */ }
   return clean;
+}
+
+function getLocalLiveKey(slug) {
+  return `wadiweb_cat_live_fallback_${slug}_v1`;
 }
 
 function openTenantDb() {
@@ -150,6 +157,27 @@ function normalizeStore(parsed, preset) {
 export async function loadTenantStoreAsync(preset = resolveTenantPreset()) {
   purgeLegacyTenantData(preset.slug);
   const key = getTenantStorageKey(preset.slug);
+
+  // 1. Coba muat dari VPS Live API terlebih dahulu (sinkron multi-device seluruh siswa & admin)
+  if (typeof fetch === "function" && typeof window !== "undefined" && /^https?:/.test(window.location.protocol)) {
+    try {
+      const resp = await fetch(`/api/tenant/${encodeURIComponent(preset.slug)}/state`, { cache: "no-store" });
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json?.ok && json.found && json.data) {
+          const normalized = normalizeStore(json.data, preset);
+          try { await idbWrite(key, normalized); } catch { /* noop */ }
+          return normalized;
+        }
+        if (json?.ok && !json.found) {
+          return createInitialTenantStore(preset);
+        }
+      }
+    } catch {
+      // fallback ke local IndexedDB / localStorage saat offline
+    }
+  }
+
   try {
     const fromIdb = await idbRead(key);
     if (fromIdb) return normalizeStore(fromIdb, preset);
@@ -168,6 +196,21 @@ export async function loadTenantStoreAsync(preset = resolveTenantPreset()) {
 export async function saveTenantStoreAsync(store, slug = store?.branding?.slug || resolveTenantPreset().slug) {
   const key = getTenantStorageKey(slug);
   let saved = false;
+
+  // 1. Simpan ke VPS Live API jika tersedia
+  if (typeof fetch === "function" && typeof window !== "undefined" && /^https?:/.test(window.location.protocol)) {
+    try {
+      const resp = await fetch(`/api/tenant/${encodeURIComponent(slug)}/state`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(store)
+      });
+      if (resp.ok) saved = true;
+    } catch {
+      // lanjut simpan lokal
+    }
+  }
+
   try {
     await idbWrite(key, store);
     saved = true;
@@ -178,7 +221,7 @@ export async function saveTenantStoreAsync(store, slug = store?.branding?.slug |
     localStorage.setItem(key, JSON.stringify(store));
     saved = true;
   } catch {
-    // Jika payload gambar >5MB, IndexedDB sudah menyimpan penuh
+    // Jika payload gambar >5MB, IndexedDB & server API sudah menyimpan penuh
   }
   try {
     if (typeof BroadcastChannel !== "undefined") {
@@ -190,6 +233,97 @@ export async function saveTenantStoreAsync(store, slug = store?.branding?.slug |
     // noop
   }
   return saved;
+}
+
+export async function submitExamResultAsync(slug, submission, sessionId = null) {
+  if (typeof fetch === "function" && typeof window !== "undefined" && /^https?:/.test(window.location.protocol)) {
+    try {
+      const resp = await fetch(`/api/tenant/${encodeURIComponent(slug)}/submissions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ submission, sessionId })
+      });
+      if (resp.ok) return true;
+    } catch { /* fallback ke lokal */ }
+  }
+  return false;
+}
+
+export async function sendLiveHeartbeatAsync(slug, telemetry) {
+  try {
+    const lk = getLocalLiveKey(slug);
+    const cur = JSON.parse(localStorage.getItem(lk) || "{}");
+    cur[telemetry.sessionId] = { ...telemetry, lastSeenAt: Date.now(), isOnline: telemetry.status !== "Selesai" };
+    localStorage.setItem(lk, JSON.stringify(cur));
+  } catch { /* noop */ }
+
+  if (typeof fetch === "function" && typeof window !== "undefined" && /^https?:/.test(window.location.protocol)) {
+    try {
+      const resp = await fetch(`/api/tenant/${encodeURIComponent(slug)}/live/heartbeat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(telemetry)
+      });
+      if (resp.ok) return await resp.json();
+    } catch { /* offline fallback */ }
+  }
+  return { ok: false, command: null };
+}
+
+export async function fetchLiveSessionsAsync(slug) {
+  if (typeof fetch === "function" && typeof window !== "undefined" && /^https?:/.test(window.location.protocol)) {
+    try {
+      const resp = await fetch(`/api/tenant/${encodeURIComponent(slug)}/live`, { cache: "no-store" });
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json?.ok && Array.isArray(json.sessions)) {
+          return { sessions: json.sessions, onlineApi: true };
+        }
+      }
+    } catch { /* fallback ke localStorage */ }
+  }
+  try {
+    const cur = JSON.parse(localStorage.getItem(getLocalLiveKey(slug)) || "{}");
+    const now = Date.now();
+    const sessions = Object.values(cur).map((s) => ({
+      ...s,
+      isOnline: s.status !== "Selesai" && now - (s.lastSeenAt || 0) <= 20000,
+      secondsSinceSeen: Math.max(0, Math.round((now - (s.lastSeenAt || 0)) / 1000))
+    }));
+    return { sessions, onlineApi: false };
+  } catch {
+    return { sessions: [], onlineApi: false };
+  }
+}
+
+export async function sendAdminLiveCommandAsync(slug, sessionId, command) {
+  if (typeof fetch === "function" && typeof window !== "undefined" && /^https?:/.test(window.location.protocol)) {
+    try {
+      const resp = await fetch(
+        `/api/tenant/${encodeURIComponent(slug)}/live/${encodeURIComponent(sessionId)}/command`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ command })
+        }
+      );
+      if (resp.ok) return true;
+    } catch { /* noop */ }
+  }
+  return false;
+}
+
+export async function clearLiveSessionsAsync(slug, mode = "finished") {
+  try { localStorage.removeItem(getLocalLiveKey(slug)); } catch { /* noop */ }
+  if (typeof fetch === "function" && typeof window !== "undefined" && /^https?:/.test(window.location.protocol)) {
+    try {
+      const resp = await fetch(`/api/tenant/${encodeURIComponent(slug)}/live?mode=${encodeURIComponent(mode)}`, {
+        method: "DELETE"
+      });
+      if (resp.ok) return true;
+    } catch { /* noop */ }
+  }
+  return false;
 }
 
 export function subscribeTenantSync(onChange) {

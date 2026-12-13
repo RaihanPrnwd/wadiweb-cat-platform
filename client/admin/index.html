@@ -63,6 +63,10 @@
           <span aria-hidden="true">📝</span><span>Bank Soal per Ujian</span>
           <span class="side-pill" id="nav-q-count">0</span>
         </button>
+        <button type="button" class="side-link" data-view="live">
+          <span aria-hidden="true">👁️</span><span>Monitor &amp; Spectate</span>
+          <span class="side-pill live-pill" id="nav-live-count">0</span>
+        </button>
         <button type="button" class="side-link" data-view="results">
           <span aria-hidden="true">🏆</span><span>Rekap Nilai &amp; Anti-Cheat</span>
           <span class="side-pill" id="nav-res-count">0</span>
@@ -160,6 +164,31 @@
               </div>
             </div>
             <div id="questions-list" class="questions-list"></div>
+          </article>
+        </section>
+
+        <!-- VIEW 3B: MONITOR & SPECTATE LIVE PER SISWA -->
+        <section class="admin-view hidden" data-panel="live">
+          <article class="panel-card">
+            <div class="panel-head wrap">
+              <div>
+                <span class="eyebrow"><span class="live-pulse-dot"></span> REAL-TIME PROCTORING &amp; SPECTATE</span>
+                <h2>Monitoring Statistik Siswa Sedang Mengerjakan</h2>
+              </div>
+              <div class="toolbar-row">
+                <select id="f-live-status" class="input-control" style="min-width:150px;">
+                  <option value="all">Semua Status</option>
+                  <option value="online">Sedang Online</option>
+                  <option value="locked">Terkunci Anti-Cheat</option>
+                  <option value="finished">Sudah Selesai</option>
+                </select>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-refresh-live">↻ Refresh</button>
+                <button type="button" class="btn btn-danger-soft btn-sm" id="btn-clear-live-finished">Bersihkan Selesai</button>
+              </div>
+            </div>
+
+            <div id="live-kpi-strip" class="rekap-stats-strip"></div>
+            <div id="live-students-grid" class="live-students-grid"></div>
           </article>
         </section>
 
@@ -292,9 +321,9 @@
     <nav class="mobile-bottom-nav" aria-label="Navigasi Cepat Mobile">
       <button type="button" class="mob-nav-btn active" data-view="dashboard"><span>📊</span><small>Home</small></button>
       <button type="button" class="mob-nav-btn" data-view="exams"><span>🗓️</span><small>Ujian</small></button>
-      <button type="button" class="mob-nav-btn" data-view="questions"><span>📝</span><small>Soal</small></button>
+      <button type="button" class="mob-nav-btn" data-view="live"><span>👁️</span><small>Live</small></button>
       <button type="button" class="mob-nav-btn" data-view="results"><span>🏆</span><small>Nilai</small></button>
-      <button type="button" class="mob-nav-btn" data-view="settings"><span>🎨</span><small>Tema</small></button>
+      <button type="button" class="mob-nav-btn" data-view="questions"><span>📝</span><small>Soal</small></button>
     </nav>
   </div>
 
@@ -474,6 +503,50 @@
           <button type="submit" class="btn btn-primary">Simpan Soal</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL SPECTATE LIVE SISWA -->
+  <div id="spectate-modal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="spec-student-name">
+    <div class="admin-modal-card import-modal-wide modal-shell">
+      <div class="modal-head sticky-head">
+        <div>
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <span class="status-badge ok" id="spec-status-pill">● LIVE</span>
+            <h3 id="spec-student-name">Spectate Peserta</h3>
+          </div>
+          <small class="modal-subtitle" id="spec-student-meta">-</small>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-spectate" aria-label="Tutup Spectate">✕</button>
+      </div>
+
+      <div class="modal-scroll-body" id="spectate-body">
+        <div class="rekap-stats-strip" id="spec-stats-grid"></div>
+
+        <!-- SOAL YANG SEDANG DIBUKA SISWA SAAT INI -->
+        <div class="form-section-box">
+          <div class="form-section-title"><span class="sec-num">👁️</span> Layar Soal yang Sedang Dibuka Siswa Saat Ini</div>
+          <div id="spec-current-q" class="spec-current-q-box"></div>
+        </div>
+
+        <!-- PETA NOMOR SOAL LIVE -->
+        <div class="form-section-box">
+          <div class="form-section-title"><span class="sec-num">#</span> Peta Navigasi &amp; Jawaban Real-Time</div>
+          <div id="spec-nav-grid" class="spec-nav-grid"></div>
+        </div>
+
+        <!-- LOG PELANGGARAN ANTI-CHEAT -->
+        <div class="form-section-box">
+          <div class="form-section-title"><span class="sec-num">🛡️</span> Riwayat Log Anti-Cheat</div>
+          <div id="spec-viol-logs" class="spec-viol-logs"></div>
+        </div>
+      </div>
+
+      <div class="modal-sticky-foot spec-actions-foot">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-spec-unlock">🔓 Buka Kunci Layar</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-spec-reset-viol">🔄 Reset Pelanggaran</button>
+        <button type="button" class="btn btn-danger-soft btn-sm" id="btn-spec-force-submit">⛔ Paksa Kumpulkan Ujian</button>
+      </div>
     </div>
   </div>
 
