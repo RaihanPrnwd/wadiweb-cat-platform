@@ -400,6 +400,14 @@ const clientAdminJs = fs.readFileSync(new URL("./client/admin/clientAdmin.js", i
 assert.ok(clientAdminJs.includes("triggerFileDownload") && clientAdminJs.includes("document.body.appendChild(a)"), "Download Excel/CSV harus menempelkan anchor ke DOM sebelum klik");
 assert.ok(clientAdminJs.includes("printHtmlViaIframe") && !clientAdminJs.includes('window.open("", "_blank")'), "Cetak PDF harus memakai hidden iframe agar tidak diblokir popup blocker");
 
+// Pastikan seluruh icon UI memakai crisp inline SVG (tanpa emoji OS mentah)
+const uiEmojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}]/u;
+for (const uiFile of ["index.html", "data.js", "admin/index.html", "admin/admin.js", "client/index.html", "client/admin/index.html", "client/admin/clientAdmin.js"]) {
+  const src = fs.readFileSync(new URL(`./${uiFile}`, import.meta.url), "utf8");
+  assert.ok(!uiEmojiRe.test(src), `${uiFile} tidak boleh memakai emoji mentah sebagai icon UI`);
+  assert.ok(src.includes("<svg"), `${uiFile} harus menggunakan inline SVG icon`);
+}
+
 // 11. Validasi Live Monitoring, Spectate Modal & End-to-End Native Node.js API Server
 assert.ok(clientAdminHtml.includes('data-panel="live"'), "Admin klien harus punya panel Monitor & Spectate Live");
 assert.ok(clientAdminHtml.includes("spectate-modal"), "Admin klien harus punya modal Spectate Live siswa");

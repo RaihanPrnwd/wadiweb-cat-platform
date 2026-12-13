@@ -53,28 +53,28 @@
       <nav class="sidebar-nav">
         <span class="nav-group-label">Kelola Ujian CAT</span>
         <button type="button" class="side-link active" data-view="dashboard">
-          <span aria-hidden="true">📊</span><span>Dashboard Bimbel</span>
+          <span class="side-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span><span>Dashboard Bimbel</span>
         </button>
         <button type="button" class="side-link" data-view="exams">
-          <span aria-hidden="true">🗓️</span><span>Buat &amp; Kelola Ujian</span>
+          <span class="side-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><path d="M17.5 17.5 16 16.25V14"/><circle cx="16" cy="16" r="6"/></svg></span><span>Buat &amp; Kelola Ujian</span>
           <span class="side-pill" id="nav-exam-count">0</span>
         </button>
         <button type="button" class="side-link" data-view="questions">
-          <span aria-hidden="true">📝</span><span>Bank Soal per Ujian</span>
+          <span class="side-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg></span><span>Bank Soal per Ujian</span>
           <span class="side-pill" id="nav-q-count">0</span>
         </button>
         <button type="button" class="side-link" data-view="live">
-          <span aria-hidden="true">👁️</span><span>Monitor &amp; Spectate</span>
+          <span class="side-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span><span>Monitor &amp; Spectate</span>
           <span class="side-pill live-pill" id="nav-live-count">0</span>
         </button>
         <button type="button" class="side-link" data-view="results">
-          <span aria-hidden="true">🏆</span><span>Rekap Nilai &amp; Anti-Cheat</span>
+          <span class="side-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg></span><span>Rekap Nilai &amp; Anti-Cheat</span>
           <span class="side-pill" id="nav-res-count">0</span>
         </button>
 
         <span class="nav-group-label">Pengaturan Portal</span>
         <button type="button" class="side-link" data-view="settings">
-          <span aria-hidden="true">🎨</span><span>Branding &amp; Keamanan</span>
+          <span class="side-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></span><span>Branding &amp; Keamanan</span>
         </button>
       </nav>
 
@@ -182,7 +182,7 @@
                   <option value="locked">Terkunci Anti-Cheat</option>
                   <option value="finished">Sudah Selesai</option>
                 </select>
-                <button type="button" class="btn btn-outline btn-sm" id="btn-refresh-live">↻ Refresh</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-refresh-live"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> Refresh</button>
                 <button type="button" class="btn btn-danger-soft btn-sm" id="btn-clear-live-finished">Bersihkan Selesai</button>
               </div>
             </div>
@@ -201,8 +201,8 @@
                 <h2>Rekap Nilai Peserta &amp; Log Anti-Cheat</h2>
               </div>
               <div class="toolbar-row">
-                <button type="button" class="btn btn-primary btn-sm" id="btn-export-excel">📊 Export Excel (.xls)</button>
-                <button type="button" class="btn btn-outline btn-sm" id="btn-export-pdf">📄 Cetak / PDF Resmi</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-export-excel"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg> Export Excel (.xls)</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-export-pdf"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg> Cetak / PDF Resmi</button>
                 <button type="button" class="btn btn-outline btn-sm" id="btn-export-csv">CSV</button>
                 <button type="button" class="btn btn-danger-soft btn-sm" id="btn-clear-results">Bersihkan</button>
               </div>
@@ -319,11 +319,11 @@
 
     <!-- MOBILE BOTTOM NAV -->
     <nav class="mobile-bottom-nav" aria-label="Navigasi Cepat Mobile">
-      <button type="button" class="mob-nav-btn active" data-view="dashboard"><span>📊</span><small>Home</small></button>
-      <button type="button" class="mob-nav-btn" data-view="exams"><span>🗓️</span><small>Ujian</small></button>
-      <button type="button" class="mob-nav-btn" data-view="live"><span>👁️</span><small>Live</small></button>
-      <button type="button" class="mob-nav-btn" data-view="results"><span>🏆</span><small>Nilai</small></button>
-      <button type="button" class="mob-nav-btn" data-view="questions"><span>📝</span><small>Soal</small></button>
+      <button type="button" class="mob-nav-btn active" data-view="dashboard"><span aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span><small>Home</small></button>
+      <button type="button" class="mob-nav-btn" data-view="exams"><span aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><circle cx="16" cy="16" r="6"/></svg></span><small>Ujian</small></button>
+      <button type="button" class="mob-nav-btn" data-view="live"><span aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span><small>Live</small></button>
+      <button type="button" class="mob-nav-btn" data-view="results"><span aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg></span><small>Nilai</small></button>
+      <button type="button" class="mob-nav-btn" data-view="questions"><span aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg></span><small>Soal</small></button>
     </nav>
   </div>
 
@@ -428,13 +428,13 @@
             <div class="form-row-2">
               <label class="file-dropzone" for="ce-soal-file" id="dropzone-soal">
                 <input type="file" id="ce-soal-file" class="file-input-hidden" accept=".docx" />
-                <span class="dropzone-icon" aria-hidden="true">📄</span>
+                <span class="dropzone-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg></span>
                 <strong class="dropzone-title">File Soal (.docx)</strong>
                 <span class="dropzone-status" id="status-soal-file">Klik untuk pilih file Word soal</span>
               </label>
               <label class="file-dropzone" for="ce-kj-file" id="dropzone-kj">
                 <input type="file" id="ce-kj-file" class="file-input-hidden" accept=".docx" />
-                <span class="dropzone-icon" aria-hidden="true">🔑</span>
+                <span class="dropzone-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>
                 <strong class="dropzone-title">File Kunci Jawaban / KJ (.docx)</strong>
                 <span class="dropzone-status" id="status-kj-file">Klik untuk pilih file Word KJ</span>
               </label>
@@ -525,7 +525,7 @@
 
         <!-- SOAL YANG SEDANG DIBUKA SISWA SAAT INI -->
         <div class="form-section-box">
-          <div class="form-section-title"><span class="sec-num">👁️</span> Layar Soal yang Sedang Dibuka Siswa Saat Ini</div>
+          <div class="form-section-title"><span class="sec-num" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span> Layar Soal yang Sedang Dibuka Siswa Saat Ini</div>
           <div id="spec-current-q" class="spec-current-q-box"></div>
         </div>
 
@@ -537,15 +537,15 @@
 
         <!-- LOG PELANGGARAN ANTI-CHEAT -->
         <div class="form-section-box">
-          <div class="form-section-title"><span class="sec-num">🛡️</span> Riwayat Log Anti-Cheat</div>
+          <div class="form-section-title"><span class="sec-num" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span> Riwayat Log Anti-Cheat</div>
           <div id="spec-viol-logs" class="spec-viol-logs"></div>
         </div>
       </div>
 
       <div class="modal-sticky-foot spec-actions-foot">
-        <button type="button" class="btn btn-outline btn-sm" id="btn-spec-unlock">🔓 Buka Kunci Layar</button>
-        <button type="button" class="btn btn-outline btn-sm" id="btn-spec-reset-viol">🔄 Reset Pelanggaran</button>
-        <button type="button" class="btn btn-danger-soft btn-sm" id="btn-spec-force-submit">⛔ Paksa Kumpulkan Ujian</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-spec-unlock"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg> Buka Kunci Layar</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-spec-reset-viol"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Reset Pelanggaran</button>
+        <button type="button" class="btn btn-danger-soft btn-sm" id="btn-spec-force-submit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg> Paksa Kumpulkan Ujian</button>
       </div>
     </div>
   </div>

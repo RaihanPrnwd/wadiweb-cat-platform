@@ -180,9 +180,11 @@ body {
 }
 
 .side-icon {
-  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 22px;
-  text-align: center;
+  height: 22px;
   flex-shrink: 0;
 }
 
@@ -479,7 +481,15 @@ body {
 }
 
 .kpi-icon {
-  font-size: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: var(--primary);
+  flex-shrink: 0;
 }
 
 .kpi-value {

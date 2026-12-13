@@ -32,37 +32,37 @@ export const NAV_PAGES = [
 
 export const FEATURES = [
   {
-    icon: "🎯",
+    icon: `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
     badge: "Standar BKN & TNI/Polri",
     title: "Tampilan Mirip Ujian CAT Resmi",
     desc: "Navigasi nomor soal real-time (hijau terjawab, kuning ragu-ragu, abu kosong) dan countdown timer presisi standar BKN, TNI, Polri & Kedinasan."
   },
   {
-    icon: "🛡️",
+    icon: `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`,
     badge: "Active Proctoring",
     title: "Proteksi Anti-Cheat Berlapis",
     desc: "Deteksi pindah tab/jendela otomatis, blokir klik kanan & copy-paste naskah soal, validasi sesi anti-submit ganda, serta log pelanggaran pengawas."
   },
   {
-    icon: "⚡",
+    icon: `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
     badge: "Zero Data Loss",
     title: "Autosave Jawaban Instan",
     desc: "Jawaban peserta tersimpan otomatis di perangkat tiap klik. Aman dari refresh tidak sengaja atau koneksi internet peserta yang tidak stabil."
   },
   {
-    icon: "📊",
+    icon: `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,
     badge: "Multi-Modul",
     title: "Penilaian Otomatis & Analitik",
     desc: "Mendukung SKD (TWK, TIU, TKP bobot 1-5), TPA, Psikologi/Kecermatan, hingga ujian akademik sekolah dengan export rekap Excel/CSV."
   },
   {
-    icon: "📱",
+    icon: `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>`,
     badge: "PC hingga Smartphone",
     title: "Responsif Penuh Multi-Device",
     desc: "Antarmuka ergonomis ramah layar sentuh. Berjalan mulus di HP Android/iOS, tablet, laptop, maupun PC laboratorium sekolah/bimbel."
   },
   {
-    icon: "🏢",
+    icon: `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>`,
     badge: "Siap Branding",
     title: "Custom Logo & Domain Bimbel",
     desc: "Tampilkan logo, warna, dan identitas lembaga Anda sendiri di subdomain cat.wadiweb.my.id atau domain pribadi bimbel (white-label)."

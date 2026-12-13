@@ -327,7 +327,7 @@
               <!-- MODAL KONFIRMASI KUMPULKAN UJIAN (CUSTOM IN-DOM, AMAN DI FULLSCREEN) -->
               <div id="exam-submit-modal" class="exam-submit-modal hidden" role="dialog" aria-modal="true" aria-labelledby="submit-modal-title">
                 <div class="exam-submit-card">
-                  <span class="submit-icon-badge" aria-hidden="true">📋</span>
+                  <span class="submit-icon-badge" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span>
                   <h3 id="submit-modal-title">Konfirmasi Kumpulkan Ujian</h3>
                   <p id="submit-modal-desc">Pastikan seluruh jawaban Anda sudah diperiksa sebelum mengakhiri simulasi.</p>
                   <div class="submit-summary-pills">
@@ -345,7 +345,7 @@
               <!-- STRICT MODE LOCK OVERLAY (FREEZE SOAL SAAT KELUAR FULLSCREEN / PINDAH TAB) -->
               <div id="exam-lock-overlay" class="exam-lock-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lock-overlay-title">
                 <div class="exam-lock-card">
-                  <span class="lock-icon-badge" aria-hidden="true">🔒</span>
+                  <span class="lock-icon-badge" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
                   <span class="lock-severity-pill" id="lock-violation-pill">PELANGGARAN 1 / 3</span>
                   <h3 id="lock-overlay-title">Ruang Ujian Terkunci Sementara</h3>
                   <p id="lock-overlay-reason">
@@ -366,7 +366,7 @@
 
               <!-- VIOLATION WARNING BANNER -->
               <div id="exam-violation-alert" class="exam-violation-alert hidden" role="alert" aria-live="assertive">
-                <span class="alert-icon" aria-hidden="true">⚠</span>
+                <span class="alert-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
                 <div class="alert-text">
                   <strong>Peringatan Integritas Ujian:</strong> Terdeteksi keluar fullscreen / pindah tab (<span id="alert-violation-count">0</span>/3). Pelanggaran ke-3 otomatis mengakhiri ujian!
                 </div>

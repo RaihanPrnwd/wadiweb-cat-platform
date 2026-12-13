@@ -187,22 +187,22 @@ function renderDashboard() {
 
   document.getElementById("dashboard-kpi-grid").innerHTML = `
     <article class="kpi-card">
-      <div class="kpi-top"><span class="kpi-label">Klien Berjalan</span><span class="kpi-icon">🏢</span></div>
+      <div class="kpi-top"><span class="kpi-label">Klien Berjalan</span><span class="kpi-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></span></div>
       <div class="kpi-value">${m.activeClients} / ${m.totalClients}</div>
       <div class="kpi-sub">${m.paidClients} Berbayar • ${m.trialClients} Trial (Base Mode)</div>
     </article>
     <article class="kpi-card">
-      <div class="kpi-top"><span class="kpi-label">Peserta Aktif Terdaftar</span><span class="kpi-icon">👥</span></div>
+      <div class="kpi-top"><span class="kpi-label">Peserta Aktif Terdaftar</span><span class="kpi-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span></div>
       <div class="kpi-value">${m.totalPlannedParticipants} <small style="font-size:0.75rem;color:#64748b">/ ${m.maxServerCapacity}</small></div>
       <div class="kpi-sub">Utilisasi kapasitas VPS ${m.serverUtilizationPct}%</div>
     </article>
     <article class="kpi-card">
-      <div class="kpi-top"><span class="kpi-label">Sesi &amp; Bank Soal</span><span class="kpi-icon">📝</span></div>
+      <div class="kpi-top"><span class="kpi-label">Sesi &amp; Bank Soal</span><span class="kpi-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg></span></div>
       <div class="kpi-value">${m.totalExams} Sesi</div>
       <div class="kpi-sub">${m.totalQuestions} soal demo &amp; template siap</div>
     </article>
     <article class="kpi-card">
-      <div class="kpi-top"><span class="kpi-label">Omzet Berbayar Aktif</span><span class="kpi-icon">💰</span></div>
+      <div class="kpi-top"><span class="kpi-label">Omzet Berbayar Aktif</span><span class="kpi-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span></div>
       <div class="kpi-value">${formatRupiah(m.totalRevenueMonthly)}</div>
       <div class="kpi-sub">${m.trialClients > 0 && m.paidClients === 0 ? "Saat ini mode Trial klien pertama" : "Pendapatan langganan berjalan"}</div>
     </article>
