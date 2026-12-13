@@ -41,6 +41,8 @@ import {
 import {
   filterAndSortSubmissions,
   computeRekapStats,
+  paginateRows,
+  resolveExportRows,
   buildStyledExcelWorkbook,
   buildPrintablePdfHtml
 } from "./client/reportExporter.js";
@@ -407,6 +409,46 @@ for (const uiFile of ["index.html", "data.js", "admin/index.html", "admin/admin.
   assert.ok(!uiEmojiRe.test(src), `${uiFile} tidak boleh memakai emoji mentah sebagai icon UI`);
   assert.ok(src.includes("<svg"), `${uiFile} harus menggunakan inline SVG icon`);
 }
+
+// Validasi View (20 / 50 / 100 / 200) + Select All lintas seluruh halaman (skenario 300 siswa)
+assert.ok(clientAdminHtml.includes("btn-rekap-select-all") && clientAdminHtml.includes("rekap-check-all"), "Rekap harus punya tombol Select All & checkbox header");
+assert.ok(clientAdminHtml.includes('value="20"') && clientAdminHtml.includes('value="50"') && clientAdminHtml.includes('value="100"') && clientAdminHtml.includes('value="200"'), "Rekap harus punya pilihan 20, 50, 100, 200 View");
+
+const mock300 = Array.from({ length: 300 }, (_, i) => ({
+  id: `sub-${i + 1}`,
+  participantCode: `CH-${String(i + 1).padStart(3, "0")}`,
+  participantName: `Peserta ${i + 1}`,
+  examTitle: "TO AKPOL 300",
+  correct: 80,
+  wrong: 20,
+  unanswered: 0,
+  totalScore: 300 - i,
+  maxScore: 500,
+  score100: 80,
+  passed: true,
+  statusLabel: "Lulus Ambang",
+  violations: 0,
+  maxViolations: 3,
+  finishedAt: "13/12/2026"
+}));
+const ranked300 = filterAndSortSubmissions(mock300, { sortBy: "score_desc" });
+assert.equal(paginateRows(ranked300, 1, 20).pageItems.length, 20);
+assert.equal(paginateRows(ranked300, 1, 20).totalPages, 15);
+assert.equal(paginateRows(ranked300, 1, 50).pageItems.length, 50);
+assert.equal(paginateRows(ranked300, 1, 50).totalPages, 6);
+assert.equal(paginateRows(ranked300, 1, 100).pageItems.length, 100);
+assert.equal(paginateRows(ranked300, 1, 100).totalPages, 3);
+assert.equal(paginateRows(ranked300, 1, 200).pageItems.length, 200);
+assert.equal(paginateRows(ranked300, 2, 200).pageItems.length, 100);
+
+// Select All saat View=20 tetap memilih SEMUA 300 siswa (bukan cuma 20 di halaman aktif)
+const selectAll300 = new Set(ranked300.map((r) => r._rowKey));
+assert.equal(selectAll300.size, 300);
+assert.equal(resolveExportRows(ranked300, selectAll300).length, 300);
+
+// Select parsial lintas halaman (peserta #1 di halaman 1 & peserta #250 di halaman 13)
+const partialSel = new Set([ranked300[0]._rowKey, ranked300[249]._rowKey]);
+assert.equal(resolveExportRows(ranked300, partialSel).length, 2);
 
 // 11. Validasi Live Monitoring, Spectate Modal & End-to-End Native Node.js API Server
 assert.ok(clientAdminHtml.includes('data-panel="live"'), "Admin klien harus punya panel Monitor & Spectate Live");

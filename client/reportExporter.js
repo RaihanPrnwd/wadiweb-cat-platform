@@ -8,6 +8,35 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
+export function getSubmissionRowKey(item, fallbackIdx = 0) {
+  if (item && item.id) return String(item.id);
+  return `${item?.participantCode || "row"}|${item?.examTitle || ""}|${item?.finishedAt || ""}|${fallbackIdx}`;
+}
+
+export function paginateRows(rows = [], page = 1, pageSize = 20) {
+  const safeSize = Math.max(1, Number(pageSize) || 20);
+  const totalItems = rows.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / safeSize));
+  const safePage = Math.min(Math.max(1, Number(page) || 1), totalPages);
+  const startIdx = (safePage - 1) * safeSize;
+  const pageItems = rows.slice(startIdx, startIdx + safeSize);
+  return {
+    pageItems,
+    page: safePage,
+    pageSize: safeSize,
+    totalItems,
+    totalPages,
+    startIndex: totalItems === 0 ? 0 : startIdx + 1,
+    endIndex: Math.min(totalItems, startIdx + pageItems.length)
+  };
+}
+
+export function resolveExportRows(filteredRows = [], selectedKeys = new Set()) {
+  if (!selectedKeys || selectedKeys.size === 0) return filteredRows;
+  const picked = filteredRows.filter((r) => selectedKeys.has(r._rowKey || getSubmissionRowKey(r)));
+  return picked.length > 0 ? picked : filteredRows;
+}
+
 /**
  * Filter & urutkan data rekap nilai peserta berdasarkan kriteria lengkap.
  * Sekaligus menghitung peringkat (rank) berdasarkan skor tertinggi lalu akurasi.
@@ -19,8 +48,14 @@ export function filterAndSortSubmissions(submissions = [], filters = {}) {
   const integrity = String(filters.integrity || "all"); // all | clean | warned
   const sortBy = String(filters.sortBy || "score_desc"); // score_desc | score_asc | newest | name_asc
 
+  // Pasang kunci baris deterministik agar selection lintas halaman & ranking selalu konsisten
+  const keyed = (submissions || []).map((item, idx) => ({
+    ...item,
+    _rowKey: getSubmissionRowKey(item, idx)
+  }));
+
   // Hitung peringkat global dalam dataset yang cocok dengan filter
-  const filtered = (submissions || []).filter((s) => {
+  const filtered = keyed.filter((s) => {
     if (search) {
       const hay = `${s.participantName || ""} ${s.participantCode || ""} ${s.examTitle || ""}`.toLowerCase();
       if (!hay.includes(search)) return false;
@@ -49,11 +84,11 @@ export function filterAndSortSubmissions(submissions = [], filters = {}) {
   });
 
   const rankMap = new Map();
-  rankOrder.forEach((item, idx) => rankMap.set(item.id || `${item.participantCode}-${idx}`, idx + 1));
+  rankOrder.forEach((item, idx) => rankMap.set(item._rowKey, idx + 1));
 
   const enriched = filtered.map((item, idx) => ({
     ...item,
-    rank: rankMap.get(item.id || `${item.participantCode}-${idx}`) || idx + 1
+    rank: rankMap.get(item._rowKey) || idx + 1
   }));
 
   if (sortBy === "score_desc") {

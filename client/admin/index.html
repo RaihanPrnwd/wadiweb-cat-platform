@@ -254,10 +254,35 @@
               </div>
             </div>
 
+            <!-- BAR SELEKSI MASSAL & PILIHAN VIEW (20 / 50 / 100 / 200) -->
+            <div class="rekap-selection-bar" aria-label="Kontrol Seleksi dan Tampilan Rekap">
+              <div class="rekap-sel-left">
+                <button type="button" id="btn-rekap-select-all" class="btn btn-outline btn-sm">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+                  <span id="btn-rekap-select-all-label">Select All (0)</span>
+                </button>
+                <button type="button" id="btn-rekap-clear-sel" class="btn btn-outline btn-sm hidden">Batal Pilih</button>
+                <button type="button" id="btn-delete-selected-results" class="btn btn-danger-soft btn-sm hidden">Hapus Terpilih (0)</button>
+                <span id="rekap-selection-info" class="rekap-sel-info">0 peserta dipilih</span>
+              </div>
+              <div class="rekap-sel-right">
+                <label for="f-rekap-page-size" class="rekap-view-label">View</label>
+                <select id="f-rekap-page-size" class="input-control rekap-view-select" aria-label="Jumlah data per halaman">
+                  <option value="20" selected>20 View</option>
+                  <option value="50">50 View</option>
+                  <option value="100">100 View</option>
+                  <option value="200">200 View</option>
+                </select>
+              </div>
+            </div>
+
             <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
+                    <th class="col-check">
+                      <input type="checkbox" id="rekap-check-all" class="rekap-checkbox" aria-label="Pilih semua peserta lintas halaman" title="Select All semua peserta sesuai filter" />
+                    </th>
                     <th>Rank</th>
                     <th>Peserta</th>
                     <th>Nama Ujian</th>
@@ -271,6 +296,16 @@
                 </thead>
                 <tbody id="results-tbody"></tbody>
               </table>
+            </div>
+
+            <!-- PAGINASI REKAP NILAI -->
+            <div class="rekap-pagination" id="rekap-pagination" aria-label="Navigasi Halaman Rekap">
+              <span id="rekap-page-info" class="rekap-page-info">Menampilkan 0 dari 0 peserta</span>
+              <div class="rekap-page-controls">
+                <button type="button" id="btn-rekap-prev" class="btn btn-outline btn-sm" disabled>← Sebelumnya</button>
+                <span id="rekap-page-badge" class="rekap-page-badge">Hal 1 / 1</span>
+                <button type="button" id="btn-rekap-next" class="btn btn-outline btn-sm" disabled>Berikutnya →</button>
+              </div>
             </div>
           </article>
         </section>

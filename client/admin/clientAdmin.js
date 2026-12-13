@@ -14,6 +14,9 @@ import { importDocxPair } from "../docxImporter.js";
 import {
   filterAndSortSubmissions,
   computeRekapStats,
+  paginateRows,
+  resolveExportRows,
+  getSubmissionRowKey,
   buildStyledExcelWorkbook,
   buildPrintablePdfHtml
 } from "../reportExporter.js";
@@ -28,6 +31,9 @@ let activeSpectateSessionId = null;
 let livePollInterval = null;
 let lastFinishedLiveCount = -1;
 let toastTimer = null;
+const selectedRekapKeys = new Set();
+let rekapPage = 1;
+let rekapPageSize = 20;
 
 function triggerFileDownload(content, mimeType, filename) {
   const blob = new Blob([content], { type: mimeType });
@@ -357,6 +363,52 @@ function renderRekapTable() {
   const rows = filterAndSortSubmissions(store.submissions, filters);
   const st = computeRekapStats(rows);
 
+  // Bersihkan pilihan yang sudah tidak ada di store
+  const validAllKeys = new Set(store.submissions.map((item, idx) => getSubmissionRowKey(item, idx)));
+  for (const key of selectedRekapKeys) {
+    if (!validAllKeys.has(key)) selectedRekapKeys.delete(key);
+  }
+
+  const pg = paginateRows(rows, rekapPage, rekapPageSize);
+  rekapPage = pg.page;
+
+  const selectedInFilteredCount = rows.reduce((cnt, r) => cnt + (selectedRekapKeys.has(r._rowKey) ? 1 : 0), 0);
+  const allFilteredSelected = rows.length > 0 && selectedInFilteredCount === rows.length;
+
+  const checkAllEl = document.getElementById("rekap-check-all");
+  if (checkAllEl) {
+    checkAllEl.disabled = rows.length === 0;
+    checkAllEl.checked = allFilteredSelected;
+    checkAllEl.indeterminate = selectedInFilteredCount > 0 && !allFilteredSelected;
+  }
+
+  const selAllBtn = document.getElementById("btn-rekap-select-all");
+  const selAllLabel = document.getElementById("btn-rekap-select-all-label");
+  if (selAllBtn && selAllLabel) {
+    selAllBtn.disabled = rows.length === 0;
+    selAllLabel.textContent = allFilteredSelected
+      ? `Batal Select All (${rows.length})`
+      : `Select All (${rows.length})`;
+  }
+
+  const clearSelBtn = document.getElementById("btn-rekap-clear-sel");
+  const delSelBtn = document.getElementById("btn-delete-selected-results");
+  const selInfoEl = document.getElementById("rekap-selection-info");
+  if (clearSelBtn) clearSelBtn.classList.toggle("hidden", selectedInFilteredCount === 0);
+  if (delSelBtn) {
+    delSelBtn.classList.toggle("hidden", selectedInFilteredCount === 0);
+    delSelBtn.textContent = `Hapus Terpilih (${selectedInFilteredCount})`;
+  }
+  if (selInfoEl) {
+    selInfoEl.classList.toggle("active", selectedInFilteredCount > 0);
+    selInfoEl.textContent =
+      selectedInFilteredCount > 0
+        ? allFilteredSelected && pg.totalPages > 1
+          ? `${selectedInFilteredCount} dari ${rows.length} peserta dipilih (semua halaman)`
+          : `${selectedInFilteredCount} dari ${rows.length} peserta dipilih`
+        : "0 peserta dipilih";
+  }
+
   const statsEl = document.getElementById("rekap-stats-strip");
   if (statsEl) {
     statsEl.innerHTML = `
@@ -383,14 +435,18 @@ function renderRekapTable() {
     `;
   }
 
-  document.getElementById("results-tbody").innerHTML = rows.length
-    ? rows
+  document.getElementById("results-tbody").innerHTML = pg.pageItems.length
+    ? pg.pageItems
         .map((s) => {
           const rankCls = s.rank === 1 ? "r1" : s.rank === 2 ? "r2" : s.rank === 3 ? "r3" : "";
           const viol = Number(s.violations || 0);
           const maxV = Number(s.maxViolations || 3);
+          const isChecked = selectedRekapKeys.has(s._rowKey);
           return `
-            <tr>
+            <tr class="${isChecked ? "row-selected" : ""}">
+              <td class="col-check">
+                <input type="checkbox" class="rekap-checkbox" data-rekap-select="${escapeHtml(s._rowKey)}" ${isChecked ? "checked" : ""} aria-label="Pilih ${escapeHtml(s.participantName)}" />
+              </td>
               <td><span class="rank-badge ${rankCls}">#${s.rank}</span></td>
               <td><strong>${escapeHtml(s.participantName)}</strong><br/><small style="color:var(--text-muted)">${escapeHtml(s.participantCode)}</small></td>
               <td>${escapeHtml(s.examTitle)}</td>
@@ -409,11 +465,25 @@ function renderRekapTable() {
           `;
         })
         .join("")
-    : `<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:1.6rem;">${
+    : `<tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:1.6rem;">${
         store.submissions.length === 0
           ? "Belum ada data hasil ujian peserta."
           : "Tidak ada peserta yang cocok dengan kombinasi filter saat ini."
       }</td></tr>`;
+
+  const pageInfoEl = document.getElementById("rekap-page-info");
+  const pageBadgeEl = document.getElementById("rekap-page-badge");
+  const prevBtn = document.getElementById("btn-rekap-prev");
+  const nextBtn = document.getElementById("btn-rekap-next");
+  if (pageInfoEl) {
+    pageInfoEl.textContent =
+      pg.totalItems > 0
+        ? `Menampilkan ${pg.startIndex}–${pg.endIndex} dari ${pg.totalItems} peserta (View ${pg.pageSize})`
+        : "Menampilkan 0 dari 0 peserta";
+  }
+  if (pageBadgeEl) pageBadgeEl.textContent = `Hal ${pg.page} / ${pg.totalPages}`;
+  if (prevBtn) prevBtn.disabled = pg.page <= 1;
+  if (nextBtn) nextBtn.disabled = pg.page >= pg.totalPages;
 }
 
 function renderQuestionsView() {
@@ -1136,6 +1206,8 @@ async function init() {
   document.getElementById("btn-reset-clean-tenant").addEventListener("click", async () => {
     store = await resetTenantStoreClean(resolveTenantPreset());
     activeBankExamId = "";
+    selectedRekapKeys.clear();
+    rekapPage = 1;
     await renderAll();
     showToast("Seluruh data Bimbel Cakra Henta dibersihkan (0 ujian, 0 soal, 0 rekap).");
   });
@@ -1144,7 +1216,10 @@ async function init() {
   ["f-rekap-search", "f-rekap-exam", "f-rekap-status", "f-rekap-integrity", "f-rekap-sort"].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.addEventListener(id === "f-rekap-search" ? "input" : "change", renderRekapTable);
+    el.addEventListener(id === "f-rekap-search" ? "input" : "change", () => {
+      rekapPage = 1;
+      renderRekapTable();
+    });
   });
 
   document.getElementById("btn-reset-rekap-filter").addEventListener("click", () => {
@@ -1153,20 +1228,87 @@ async function init() {
     document.getElementById("f-rekap-status").value = "all";
     document.getElementById("f-rekap-integrity").value = "all";
     document.getElementById("f-rekap-sort").value = "score_desc";
+    rekapPage = 1;
     renderRekapTable();
   });
 
-  // Export Excel Profesional (.xls)
+  // View per halaman (20 / 50 / 100 / 200) & Paginasi Rekap
+  document.getElementById("f-rekap-page-size").addEventListener("change", (e) => {
+    rekapPageSize = Number(e.target.value) || 20;
+    rekapPage = 1;
+    renderRekapTable();
+  });
+
+  document.getElementById("btn-rekap-prev").addEventListener("click", () => {
+    if (rekapPage > 1) {
+      rekapPage -= 1;
+      renderRekapTable();
+    }
+  });
+
+  document.getElementById("btn-rekap-next").addEventListener("click", () => {
+    rekapPage += 1;
+    renderRekapTable();
+  });
+
+  // Select All lintas seluruh halaman (mis. 300 siswa walau view 20/50/100/200)
+  function toggleSelectAllFiltered() {
+    if (!store) return;
+    const rows = filterAndSortSubmissions(store.submissions, getActiveRekapFilters());
+    if (!rows.length) return;
+    const allSelected = rows.every((r) => selectedRekapKeys.has(r._rowKey));
+    if (allSelected) {
+      rows.forEach((r) => selectedRekapKeys.delete(r._rowKey));
+      showToast("Seluruh pilihan peserta dibatalkan.");
+    } else {
+      rows.forEach((r) => selectedRekapKeys.add(r._rowKey));
+      showToast(`Semua ${rows.length} peserta berhasil dipilih (lintas halaman).`);
+    }
+    renderRekapTable();
+  }
+
+  document.getElementById("btn-rekap-select-all").addEventListener("click", toggleSelectAllFiltered);
+  document.getElementById("rekap-check-all").addEventListener("change", toggleSelectAllFiltered);
+
+  document.getElementById("btn-rekap-clear-sel").addEventListener("click", () => {
+    selectedRekapKeys.clear();
+    renderRekapTable();
+  });
+
+  document.getElementById("results-tbody").addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-rekap-select]");
+    if (!cb) return;
+    const key = cb.getAttribute("data-rekap-select");
+    if (cb.checked) selectedRekapKeys.add(key);
+    else selectedRekapKeys.delete(key);
+    renderRekapTable();
+  });
+
+  document.getElementById("btn-delete-selected-results").addEventListener("click", async () => {
+    if (!store || selectedRekapKeys.size === 0) return;
+    const rows = filterAndSortSubmissions(store.submissions, getActiveRekapFilters());
+    const toDelete = new Set(rows.filter((r) => selectedRekapKeys.has(r._rowKey)).map((r) => r._rowKey));
+    if (toDelete.size === 0) return;
+    store.submissions = store.submissions.filter((item, idx) => !toDelete.has(getSubmissionRowKey(item, idx)));
+    toDelete.forEach((k) => selectedRekapKeys.delete(k));
+    await saveTenantStoreAsync(store);
+    await renderAll();
+    showToast(`${toDelete.size} data peserta terpilih dihapus.`);
+  });
+
+  // Export Excel Profesional (.xls) — otomatis memakai data terpilih jika ada selection
   document.getElementById("btn-export-excel").addEventListener("click", () => {
     if (!store) return;
     const filters = getActiveRekapFilters();
-    const rows = filterAndSortSubmissions(store.submissions, filters);
+    const filteredRows = filterAndSortSubmissions(store.submissions, filters);
+    const rows = resolveExportRows(filteredRows, selectedRekapKeys);
+    const hasSelection = selectedRekapKeys.size > 0 && filteredRows.some((r) => selectedRekapKeys.has(r._rowKey));
     const html = buildStyledExcelWorkbook(rows, store.branding, filters);
     const filename = `Rekap-Nilai-CAT-${store.branding.slug}-${new Date().toISOString().slice(0, 10)}.xls`;
     triggerFileDownload(html, "application/vnd.ms-excel;charset=utf-8;", filename);
     showToast(
       rows.length
-        ? `Laporan Excel (${rows.length} peserta) berhasil diunduh!`
+        ? `Laporan Excel (${rows.length} peserta${hasSelection ? " terpilih" : ""}) berhasil diunduh!`
         : "Data masih kosong (0 peserta) — template laporan Excel tetap diunduh."
     );
   });
@@ -1175,12 +1317,14 @@ async function init() {
   document.getElementById("btn-export-pdf").addEventListener("click", () => {
     if (!store) return;
     const filters = getActiveRekapFilters();
-    const rows = filterAndSortSubmissions(store.submissions, filters);
+    const filteredRows = filterAndSortSubmissions(store.submissions, filters);
+    const rows = resolveExportRows(filteredRows, selectedRekapKeys);
+    const hasSelection = selectedRekapKeys.size > 0 && filteredRows.some((r) => selectedRekapKeys.has(r._rowKey));
     const html = buildPrintablePdfHtml(rows, store.branding, filters);
     printHtmlViaIframe(html);
     showToast(
       rows.length
-        ? `Dialog Cetak / Simpan PDF (${rows.length} peserta) dibuka — pilih Save as PDF.`
+        ? `Dialog Cetak / Simpan PDF (${rows.length} peserta${hasSelection ? " terpilih" : ""}) dibuka — pilih Save as PDF.`
         : "Data masih kosong (0 peserta) — pratinjau cetak PDF template tetap dibuka."
     );
   });
@@ -1188,18 +1332,22 @@ async function init() {
   document.getElementById("btn-export-csv").addEventListener("click", () => {
     if (!store) return;
     const filters = getActiveRekapFilters();
-    const rows = filterAndSortSubmissions(store.submissions, filters);
+    const filteredRows = filterAndSortSubmissions(store.submissions, filters);
+    const rows = resolveExportRows(filteredRows, selectedRekapKeys);
+    const hasSelection = selectedRekapKeys.size > 0 && filteredRows.some((r) => selectedRekapKeys.has(r._rowKey));
     const csv = buildClientResultsCsv(rows);
     triggerFileDownload(csv, "text/csv;charset=utf-8;", `rekap-nilai-${store.branding.slug}.csv`);
     showToast(
       rows.length
-        ? `CSV Rekap Nilai (${rows.length} peserta) diunduh!`
+        ? `CSV Rekap Nilai (${rows.length} peserta${hasSelection ? " terpilih" : ""}) diunduh!`
         : "Data masih kosong (0 peserta) — header CSV tetap diunduh."
     );
   });
 
   document.getElementById("btn-clear-results").addEventListener("click", async () => {
     store.submissions = [];
+    selectedRekapKeys.clear();
+    rekapPage = 1;
     await saveTenantStoreAsync(store);
     await renderAll();
     showToast("Rekap hasil dikosongkan.");

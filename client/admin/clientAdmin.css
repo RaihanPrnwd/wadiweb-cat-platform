@@ -694,6 +694,102 @@ html, body {
   border-radius: 999px;
 }
 
+/* REKAP SELECTION BAR, CHECKBOXES & PAGINATION */
+.rekap-selection-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.rekap-sel-left,
+.rekap-sel-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rekap-sel-info {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.rekap-sel-info.active {
+  color: var(--primary);
+}
+
+.rekap-view-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.rekap-view-select {
+  width: auto !important;
+  min-width: 112px;
+  min-height: 36px !important;
+  padding: 0.3rem 0.65rem !important;
+  font-size: 0.82rem !important;
+}
+
+.col-check {
+  width: 40px;
+  text-align: center;
+}
+
+.rekap-checkbox {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.data-table tbody tr.row-selected {
+  background: #eff6ff;
+}
+
+.rekap-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.9rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.rekap-page-info {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.rekap-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.rekap-page-badge {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--navy);
+  padding: 0.25rem 0.65rem;
+  border-radius: 7px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
 /* LIVE MONITORING & SPECTATE */
 .live-pill {
   background: rgba(34, 197, 94, 0.25) !important;
