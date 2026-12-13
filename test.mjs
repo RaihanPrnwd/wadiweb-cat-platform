@@ -38,6 +38,12 @@ import {
   scoreClientExam,
   buildClientResultsCsv
 } from "./client/sharedStore.js";
+import {
+  filterAndSortSubmissions,
+  computeRekapStats,
+  buildStyledExcelWorkbook,
+  buildPrintablePdfHtml
+} from "./client/reportExporter.js";
 
 // 1. Validasi brand, navigasi multi-halaman & struktur 3 kelas paket
 assert.equal(BRAND_CONFIG.targetDomain, "cat.wadiweb.my.id");
@@ -345,6 +351,40 @@ assert.ok(clientHtml.includes("q-image-slot") && clientHtml.includes("q-table-sl
 assert.ok(clientAdminHtml.includes("create-exam-modal"), "Panel admin klien harus memiliki modal Create Ujian terpadu");
 assert.ok(clientAdminHtml.includes("ce-pts-correct") && clientAdminHtml.includes("ce-pts-wrong"), "Create Ujian harus bisa atur poin Benar/Salah/Kosong");
 assert.ok(clientAdminHtml.includes("ce-shuffle-q") && clientAdminHtml.includes("ce-shuffle-opt"), "Create Ujian harus punya acak soal & acak pilihan ganda otomatis");
+assert.ok(clientAdminHtml.includes("btn-export-excel") && clientAdminHtml.includes("btn-export-pdf"), "Rekap nilai harus memiliki tombol Export Excel (.xls) & Cetak PDF Resmi");
+assert.ok(clientAdminHtml.includes("f-rekap-search") && clientAdminHtml.includes("f-rekap-integrity"), "Rekap nilai harus memiliki filter pencarian, paket ujian, kelulusan & integritas");
 assert.ok(fs.existsSync(new URL("./client/docxImporter.js", import.meta.url)), "Parser DOCX zero-dependency harus tersedia");
+
+// 10. Validasi Rekap Nilai Profesional (Multi-Filter, Ranking, Styled Excel & Printable PDF)
+const sampleSubs = [
+  { id: "s1", participantCode: "CH-01", participantName: "Budi", examTitle: "TO AKPOL", correct: 90, wrong: 10, unanswered: 0, totalScore: 450, maxScore: 500, score100: 90, passed: true, statusLabel: "Lulus Ambang", violations: 0, maxViolations: 3, finishedAt: "13/12/2026" },
+  { id: "s2", participantCode: "CH-02", participantName: "Andi", examTitle: "TO AKPOL", correct: 50, wrong: 50, unanswered: 0, totalScore: 250, maxScore: 500, score100: 50, passed: false, statusLabel: "Auto-Submit (Pelanggaran)", violations: 3, maxViolations: 3, finishedAt: "13/12/2026" },
+  { id: "s3", participantCode: "CH-03", participantName: "Citra", examTitle: "TO Numerik", correct: 48, wrong: 2, unanswered: 0, totalScore: 240, maxScore: 250, score100: 96, passed: true, statusLabel: "Lulus Ambang", violations: 1, maxViolations: 3, finishedAt: "13/12/2026" }
+];
+const rankedAll = filterAndSortSubmissions(sampleSubs, { sortBy: "score_desc" });
+assert.equal(rankedAll[0].participantName, "Budi", "Rank #1 harus skor tertinggi (450)");
+assert.equal(rankedAll[0].rank, 1);
+
+const onlyClean = filterAndSortSubmissions(sampleSubs, { integrity: "clean" });
+assert.equal(onlyClean.length, 1);
+assert.equal(onlyClean[0].participantCode, "CH-01");
+
+const onlyAutoViol = filterAndSortSubmissions(sampleSubs, { status: "violation_auto" });
+assert.equal(onlyAutoViol.length, 1);
+assert.equal(onlyAutoViol[0].participantCode, "CH-02");
+
+const rekapStats = computeRekapStats(rankedAll);
+assert.equal(rekapStats.total, 3);
+assert.equal(rekapStats.passedCount, 2);
+assert.equal(rekapStats.highestScore, 450);
+assert.equal(rekapStats.warnedCount, 2);
+
+const xlsOut = buildStyledExcelWorkbook(rankedAll, TENANT_PRESETS.cakrahenta, { status: "all" });
+assert.ok(xlsOut.includes("urn:schemas-microsoft-com:office:excel"), "Export Excel harus berformat SpreadsheetML/Excel");
+assert.ok(xlsOut.includes("BIMBEL CAKRA HENTA"), "Export Excel harus memuat kop resmi Bimbel Cakra Henta");
+
+const pdfHtml = buildPrintablePdfHtml(rankedAll, TENANT_PRESETS.cakrahenta, { status: "all" });
+assert.ok(pdfHtml.includes("@page { size: A4 landscape;"), "Template PDF harus menggunakan layout A4 Landscape");
+assert.ok(pdfHtml.includes("Koordinator / Pengawas Ujian"), "Template PDF harus memuat blok pengesahan resmi");
 
 console.log("ALL TESTS PASSED");

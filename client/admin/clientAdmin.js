@@ -8,6 +8,12 @@ import {
   DEFAULT_SCORING_CONFIG
 } from "../sharedStore.js";
 import { importDocxPair } from "../docxImporter.js";
+import {
+  filterAndSortSubmissions,
+  computeRekapStats,
+  buildStyledExcelWorkbook,
+  buildPrintablePdfHtml
+} from "../reportExporter.js";
 
 const AUTH_SESSION_KEY = "wadiweb_client_admin_auth_v1";
 const LETTERS = ["A", "B", "C", "D", "E"];
@@ -273,26 +279,99 @@ async function renderAll() {
   }
 
   renderQuestionsView();
+  syncRekapExamFilterOptions();
+  renderRekapTable();
+}
 
-  // Results table
-  document.getElementById("results-tbody").innerHTML = store.submissions.length
-    ? store.submissions
-        .map(
-          (s) => `
+function getActiveRekapFilters() {
+  return {
+    search: document.getElementById("f-rekap-search")?.value || "",
+    exam: document.getElementById("f-rekap-exam")?.value || "all",
+    status: document.getElementById("f-rekap-status")?.value || "all",
+    integrity: document.getElementById("f-rekap-integrity")?.value || "all",
+    sortBy: document.getElementById("f-rekap-sort")?.value || "score_desc"
+  };
+}
+
+function syncRekapExamFilterOptions() {
+  const sel = document.getElementById("f-rekap-exam");
+  if (!sel || !store) return;
+  const prev = sel.value || "all";
+  const titles = [
+    ...new Set([
+      ...store.exams.map((e) => e.title),
+      ...store.submissions.map((s) => s.examTitle)
+    ].filter(Boolean))
+  ];
+  sel.innerHTML =
+    `<option value="all">Semua Paket Ujian</option>` +
+    titles.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+  sel.value = titles.includes(prev) ? prev : "all";
+}
+
+function renderRekapTable() {
+  if (!store) return;
+  const filters = getActiveRekapFilters();
+  const rows = filterAndSortSubmissions(store.submissions, filters);
+  const st = computeRekapStats(rows);
+
+  const statsEl = document.getElementById("rekap-stats-strip");
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <div class="rekap-stat-card navy">
+        <small>Peserta Ditampilkan</small>
+        <strong>${st.total} Siswa</strong>
+        <span>Dari total ${store.submissions.length} hasil masuk</span>
+      </div>
+      <div class="rekap-stat-card ok">
+        <small>Kelulusan</small>
+        <strong>${st.passRate}%</strong>
+        <span>${st.passedCount} Lulus • ${st.failedCount} Belum Lulus</span>
+      </div>
+      <div class="rekap-stat-card">
+        <small>Skor Rata-rata</small>
+        <strong>${st.avgScore}</strong>
+        <span>Tertinggi ${st.highestScore} • Terendah ${st.lowestScore}</span>
+      </div>
+      <div class="rekap-stat-card gold">
+        <small>Kepatuhan Anti-Cheat</small>
+        <strong>${st.cleanCount} / ${st.total} Bersih</strong>
+        <span>${st.warnedCount} peserta tercatat pelanggaran</span>
+      </div>
+    `;
+  }
+
+  document.getElementById("results-tbody").innerHTML = rows.length
+    ? rows
+        .map((s) => {
+          const rankCls = s.rank === 1 ? "r1" : s.rank === 2 ? "r2" : s.rank === 3 ? "r3" : "";
+          const viol = Number(s.violations || 0);
+          const maxV = Number(s.maxViolations || 3);
+          return `
             <tr>
-              <td>${escapeHtml(s.finishedAt)}</td>
-              <td><strong>${escapeHtml(s.participantName)}</strong><br/><small>${escapeHtml(s.participantCode)}</small></td>
+              <td><span class="rank-badge ${rankCls}">#${s.rank}</span></td>
+              <td><strong>${escapeHtml(s.participantName)}</strong><br/><small style="color:var(--text-muted)">${escapeHtml(s.participantCode)}</small></td>
               <td>${escapeHtml(s.examTitle)}</td>
-              <td>${s.correct} / ${s.wrong} / ${s.unanswered}</td>
+              <td><strong style="color:var(--emerald)">${s.correct}</strong> / <span style="color:var(--danger)">${s.wrong}</span> / ${s.unanswered}</td>
               <td><strong>${s.totalScore ?? s.score100}</strong> <small style="color:var(--text-muted)">/ ${s.maxScore ?? 100}</small></td>
-              <td>${s.score100}%</td>
-              <td><span class="status-badge ${s.violations >= s.maxViolations ? "err" : s.violations > 0 ? "trial" : "ok"}">${s.violations}/${s.maxViolations}</span></td>
+              <td>
+                <div class="acc-bar-wrap">
+                  <div class="acc-bar"><div class="acc-bar-fill" style="width:${Math.min(100, Math.max(0, s.score100 || 0))}%"></div></div>
+                  <strong>${s.score100}%</strong>
+                </div>
+              </td>
+              <td><span class="status-badge ${viol >= maxV ? "err" : viol > 0 ? "trial" : "ok"}">${viol}/${maxV}</span></td>
               <td><span class="status-badge ${s.passed ? "ok" : "err"}">${escapeHtml(s.statusLabel)}</span></td>
+              <td><small style="color:var(--text-muted)">${escapeHtml(s.finishedAt)}</small></td>
             </tr>
-          `
-        )
+          `;
+        })
         .join("")
-    : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Belum ada data hasil ujian peserta.</td></tr>`;
+    : `<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:1.6rem;">${
+        store.submissions.length === 0
+          ? "Belum ada data hasil ujian peserta."
+          : "Tidak ada peserta yang cocok dengan kombinasi filter saat ini."
+      }</td></tr>`;
 }
 
 function renderQuestionsView() {
@@ -787,12 +866,70 @@ async function init() {
     showToast("Seluruh data Bimbel Cakra Henta dibersihkan (0 ujian, 0 soal, 0 rekap).");
   });
 
+  // Filter & Sort listeners Rekap Nilai
+  ["f-rekap-search", "f-rekap-exam", "f-rekap-status", "f-rekap-integrity", "f-rekap-sort"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener(id === "f-rekap-search" ? "input" : "change", renderRekapTable);
+  });
+
+  document.getElementById("btn-reset-rekap-filter").addEventListener("click", () => {
+    document.getElementById("f-rekap-search").value = "";
+    document.getElementById("f-rekap-exam").value = "all";
+    document.getElementById("f-rekap-status").value = "all";
+    document.getElementById("f-rekap-integrity").value = "all";
+    document.getElementById("f-rekap-sort").value = "score_desc";
+    renderRekapTable();
+  });
+
+  // Export Excel Profesional (.xls)
+  document.getElementById("btn-export-excel").addEventListener("click", () => {
+    const filters = getActiveRekapFilters();
+    const rows = filterAndSortSubmissions(store.submissions, filters);
+    if (!rows.length) {
+      showToast("Belum ada data peserta untuk diekspor ke Excel.");
+      return;
+    }
+    const html = buildStyledExcelWorkbook(rows, store.branding, filters);
+    const blob = new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Rekap-Nilai-CAT-${store.branding.slug}-${new Date().toISOString().slice(0, 10)}.xls`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Laporan Excel (${rows.length} peserta) berhasil diunduh!`);
+  });
+
+  // Export / Cetak PDF Resmi (A4 Landscape)
+  document.getElementById("btn-export-pdf").addEventListener("click", () => {
+    const filters = getActiveRekapFilters();
+    const rows = filterAndSortSubmissions(store.submissions, filters);
+    if (!rows.length) {
+      showToast("Belum ada data peserta untuk dicetak ke PDF.");
+      return;
+    }
+    const html = buildPrintablePdfHtml(rows, store.branding, filters);
+    const win = window.open("", "_blank");
+    if (!win) {
+      showToast("Popup diblokir browser — izinkan popup untuk pratinjau cetak PDF.");
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 350);
+  });
+
   document.getElementById("btn-export-csv").addEventListener("click", () => {
-    if (!store.submissions.length) {
+    const filters = getActiveRekapFilters();
+    const rows = filterAndSortSubmissions(store.submissions, filters);
+    if (!rows.length) {
       showToast("Belum ada data untuk diekspor.");
       return;
     }
-    const csv = buildClientResultsCsv(store.submissions);
+    const csv = buildClientResultsCsv(rows);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

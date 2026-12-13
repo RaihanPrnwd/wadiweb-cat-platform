@@ -168,19 +168,68 @@
           <article class="panel-card">
             <div class="panel-head wrap">
               <div>
-                <span class="eyebrow">Rekap Otomatis dari Portal Siswa</span>
-                <h2>Nilai Peserta &amp; Log Pelanggaran Anti-Cheat</h2>
+                <span class="eyebrow">Laporan Hasil &amp; Integritas Ujian</span>
+                <h2>Rekap Nilai Peserta &amp; Log Anti-Cheat</h2>
               </div>
               <div class="toolbar-row">
-                <button type="button" class="btn btn-outline btn-sm" id="btn-export-csv">⬇ Export CSV Excel</button>
-                <button type="button" class="btn btn-danger-soft btn-sm" id="btn-clear-results">Bersihkan Rekap</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-export-excel">📊 Export Excel (.xls)</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-export-pdf">📄 Cetak / PDF Resmi</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-export-csv">CSV</button>
+                <button type="button" class="btn btn-danger-soft btn-sm" id="btn-clear-results">Bersihkan</button>
               </div>
             </div>
+
+            <!-- RINGKASAN STATISTIK DINAMIS (MENGIKUTI FILTER) -->
+            <div id="rekap-stats-strip" class="rekap-stats-strip"></div>
+
+            <!-- FILTER BAR LENGKAP -->
+            <div class="rekap-filter-bar" aria-label="Filter Rekap Nilai">
+              <div class="filter-field search-field">
+                <label for="f-rekap-search">Cari Peserta / Kode</label>
+                <input type="search" id="f-rekap-search" class="input-control" placeholder="Nama peserta, nomor, atau kelas..." />
+              </div>
+              <div class="filter-field">
+                <label for="f-rekap-exam">Paket Ujian</label>
+                <select id="f-rekap-exam" class="input-control">
+                  <option value="all">Semua Paket Ujian</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="f-rekap-status">Status Kelulusan</label>
+                <select id="f-rekap-status" class="input-control">
+                  <option value="all">Semua Status</option>
+                  <option value="passed">Lulus Ambang</option>
+                  <option value="failed">Belum Lulus</option>
+                  <option value="violation_auto">Auto-Submit Pelanggaran</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="f-rekap-integrity">Integritas Anti-Cheat</label>
+                <select id="f-rekap-integrity" class="input-control">
+                  <option value="all">Semua Peserta</option>
+                  <option value="clean">Bersih (0 Pelanggaran)</option>
+                  <option value="warned">Ada Pelanggaran (≥ 1x)</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="f-rekap-sort">Urutkan</label>
+                <select id="f-rekap-sort" class="input-control">
+                  <option value="score_desc">Peringkat Tertinggi (#1)</option>
+                  <option value="score_asc">Skor Terendah</option>
+                  <option value="newest">Terbaru Selesai</option>
+                  <option value="name_asc">Nama Peserta (A–Z)</option>
+                </select>
+              </div>
+              <div class="filter-field reset-field">
+                <button type="button" id="btn-reset-rekap-filter" class="btn btn-outline btn-sm btn-block">Reset Filter</button>
+              </div>
+            </div>
+
             <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Waktu</th>
+                    <th>Rank</th>
                     <th>Peserta</th>
                     <th>Nama Ujian</th>
                     <th>B / S / K</th>
@@ -188,6 +237,7 @@
                     <th>Akurasi</th>
                     <th>Pelanggaran</th>
                     <th>Status</th>
+                    <th>Waktu</th>
                   </tr>
                 </thead>
                 <tbody id="results-tbody"></tbody>

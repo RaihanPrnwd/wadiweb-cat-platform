@@ -564,7 +564,135 @@ html, body {
   color: var(--primary);
 }
 
+/* REKAP NILAI PROFESIONAL: STATS + FILTER BAR + RANK MEDALS */
+.rekap-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.rekap-stat-card {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--primary);
+  border-radius: 9px;
+  padding: 0.7rem 0.85rem;
+  min-width: 0;
+}
+
+.rekap-stat-card.ok { border-left-color: var(--emerald); }
+.rekap-stat-card.gold { border-left-color: var(--accent); }
+.rekap-stat-card.navy { border-left-color: var(--navy); }
+
+.rekap-stat-card small {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.rekap-stat-card strong {
+  display: block;
+  font-size: 1.2rem;
+  color: var(--navy);
+  line-height: 1.25;
+}
+
+.rekap-stat-card span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.rekap-filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)) auto;
+  gap: 0.65rem;
+  align-items: end;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.filter-field {
+  min-width: 0;
+}
+
+.filter-field label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.filter-field .input-control {
+  min-height: 40px;
+  font-size: 0.82rem;
+  padding: 0.4rem 0.65rem;
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  padding: 0.16rem 0.45rem;
+  border-radius: 6px;
+  font-weight: 800;
+  font-size: 0.78rem;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.rank-badge.r1 { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+.rank-badge.r2 { background: #f1f5f9; color: #334155; border-color: #94a3b8; }
+.rank-badge.r3 { background: #ffedd5; color: #9a3412; border-color: #fb923c; }
+
+.acc-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.acc-bar {
+  width: 52px;
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.acc-bar-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+}
+
+@media (max-width: 1180px) {
+  .rekap-filter-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 767px) {
+  .rekap-stats-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rekap-filter-bar {
+    grid-template-columns: 1fr;
+  }
   .form-row-3 {
     grid-template-columns: 1fr;
   }
