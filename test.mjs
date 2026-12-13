@@ -346,6 +346,7 @@ assert.ok(clientCsv.includes("CH-001") && clientCsv.includes("31"));
 const clientHtml = fs.readFileSync(new URL("./client/index.html", import.meta.url), "utf8");
 const clientAdminHtml = fs.readFileSync(new URL("./client/admin/index.html", import.meta.url), "utf8");
 assert.ok(clientHtml.includes("Bimbel Cakra Henta"), "Portal siswa harus khusus branding Bimbel Cakra Henta");
+assert.ok(!clientHtml.includes("active-session-box") && !clientHtml.includes("info-session-token"), "Portal siswa tidak boleh membocorkan info sesi aktif ataupun token ujian");
 assert.ok(clientHtml.includes("exam-submit-modal"), "Portal siswa harus memakai custom in-DOM submit modal");
 assert.ok(clientHtml.includes("q-image-slot") && clientHtml.includes("q-table-slot"), "Portal siswa harus mendukung soal bergambar & tabel data");
 assert.ok(clientAdminHtml.includes("create-exam-modal"), "Panel admin klien harus memiliki modal Create Ujian terpadu");

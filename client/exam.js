@@ -70,32 +70,6 @@ function applyBranding() {
   document.getElementById("res-title").textContent = `Hasil Ujian CAT ${b.name}`;
   document.getElementById("footer-brand-copy").innerHTML =
     `© 2026 ${b.name} — Powered by <a href="https://cat.wadiweb.my.id" target="_blank" rel="noopener">Wadiweb CAT</a>`;
-
-  const openExam = store.exams.find((e) => e.isOpen && (e.questions || []).length > 0) || store.exams.find((e) => e.isOpen);
-  const tokenStrip = document.getElementById("token-hint-strip");
-
-  if (openExam) {
-    const qCount = (openExam.questions || []).length;
-    const sc = openExam.scoring || DEFAULT_SCORING_CONFIG;
-    document.getElementById("session-status-label").innerHTML = `<span class="live-dot"></span> Sesi Ujian Terbuka`;
-    document.getElementById("info-session-title").textContent = openExam.title;
-    document.getElementById("info-session-q").textContent = `${qCount} Soal`;
-    document.getElementById("info-session-dur").textContent = `${openExam.durationMinutes} Menit`;
-    document.getElementById("info-session-scoring").textContent =
-      `Benar ${formatPts(sc.pointsCorrect)} • Salah ${formatPts(sc.pointsWrong)} • Kosong ${formatPts(sc.pointsEmpty)}`;
-    document.getElementById("info-max-viol").textContent = `${openExam.maxViolations || 3}x pelanggaran`;
-    document.getElementById("info-session-token").textContent = openExam.token;
-    tokenStrip.classList.remove("hidden");
-    const tokenInput = document.getElementById("input-exam-token");
-    if (!tokenInput.value) tokenInput.value = openExam.token;
-  } else {
-    document.getElementById("session-status-label").innerHTML = `<span class="live-dot" style="background:#f59e0b;box-shadow:none"></span> Belum Ada Ujian Aktif`;
-    document.getElementById("info-session-title").textContent = "Menunggu Admin Bimbel Membuat Paket Ujian";
-    document.getElementById("info-session-q").textContent = "0 Soal";
-    document.getElementById("info-session-dur").textContent = "Siap Diatur Admin";
-    document.getElementById("info-session-scoring").textContent = "Acak Soal & Opsi Otomatis";
-    tokenStrip.classList.add("hidden");
-  }
 }
 
 function formatTime(sec) {
