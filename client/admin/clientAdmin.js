@@ -2,6 +2,7 @@ import {
   resolveTenantPreset,
   loadTenantStoreAsync,
   saveTenantStoreAsync,
+  resetTenantStoreClean,
   subscribeTenantSync,
   buildClientResultsCsv,
   DEFAULT_SCORING_CONFIG
@@ -777,6 +778,13 @@ async function init() {
     document.getElementById("set-pass").value = "";
     await renderAll();
     showToast("Pengaturan branding disimpan!");
+  });
+
+  document.getElementById("btn-reset-clean-tenant").addEventListener("click", async () => {
+    store = await resetTenantStoreClean(resolveTenantPreset());
+    activeBankExamId = "";
+    await renderAll();
+    showToast("Seluruh data Bimbel Cakra Henta dibersihkan (0 ujian, 0 soal, 0 rekap).");
   });
 
   document.getElementById("btn-export-csv").addEventListener("click", () => {

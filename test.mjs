@@ -268,8 +268,13 @@ const nginxCfg = buildNginxConfig(INITIAL_CLIENTS);
 assert.ok(nginxCfg.includes("admin.cat.wadiweb.my.id"), "Nginx config harus memuat admin.cat.wadiweb.my.id");
 assert.ok(nginxCfg.includes("cakrahenta.cat.wadiweb.my.id"), "Nginx config harus memuat subdomain klien Cakra Henta");
 
-const csvOut = buildMonitoringCsv(INITIAL_MONITORING);
-assert.ok(csvOut.includes("CH-001"), "CSV export harus memuat kode peserta Cakra Henta");
+const csvOut = buildMonitoringCsv([
+  { participantCode: "CH-001", name: "Andi", device: "Chrome", progress: 100, violations: 0, status: "Selesai", score: 90 }
+]);
+assert.ok(csvOut.includes("CH-001"), "CSV export harus memuat kode peserta");
+assert.equal(INITIAL_EXAMS.length, 0, "Data ujian dummy master admin harus clean (0)");
+assert.equal(INITIAL_QUESTIONS.length, 0, "Data soal dummy master admin harus clean (0)");
+assert.equal(INITIAL_MONITORING.length, 0, "Data monitoring dummy master admin harus clean (0)");
 
 const adminHtml = fs.readFileSync(new URL("./admin/index.html", import.meta.url), "utf8");
 const adminCss = fs.readFileSync(new URL("./admin/admin.css", import.meta.url), "utf8");

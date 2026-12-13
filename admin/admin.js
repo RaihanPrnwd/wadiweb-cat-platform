@@ -15,7 +15,7 @@ import {
   buildMonitoringCsv
 } from "./adminData.js";
 
-const ADMIN_STORAGE_KEY = "wadiweb_cat_master_admin_v2";
+const ADMIN_STORAGE_KEY = "wadiweb_cat_master_admin_v3";
 
 const VIEW_META = {
   dashboard: {

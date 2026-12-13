@@ -52,7 +52,7 @@ export const INITIAL_CLIENT_EXAMS = [];
 export const INITIAL_CLIENT_QUESTIONS = [];
 
 export function getTenantStorageKey(slug = resolveTenantPreset().slug) {
-  return `wadiweb_cat_tenant_${slug}_v3`;
+  return `wadiweb_cat_tenant_${slug}_v4`;
 }
 
 export function createInitialTenantStore(preset = resolveTenantPreset()) {
@@ -67,8 +67,34 @@ export function createInitialTenantStore(preset = resolveTenantPreset()) {
 /* =========================================================
    INDEXEDDB STORAGE WRAPPER (MENDUKUNG RATUSAN SOAL + GAMBAR)
    ========================================================= */
-const IDB_NAME = "wadiweb_cat_tenant_db_v3";
+const IDB_NAME = "wadiweb_cat_tenant_db_v4";
 const IDB_STORE = "tenants";
+let legacyCleaned = false;
+
+function purgeLegacyTenantData(slug) {
+  if (legacyCleaned) return;
+  legacyCleaned = true;
+  try {
+    if (typeof localStorage !== "undefined") {
+      ["v1", "v2", "v3"].forEach((v) => {
+        localStorage.removeItem(`wadiweb_cat_tenant_${slug}_${v}`);
+      });
+    }
+    if (typeof indexedDB !== "undefined" && indexedDB.deleteDatabase) {
+      indexedDB.deleteDatabase("wadiweb_cat_tenant_db_v2");
+      indexedDB.deleteDatabase("wadiweb_cat_tenant_db_v3");
+    }
+  } catch {
+    // noop
+  }
+}
+
+export async function resetTenantStoreClean(preset = resolveTenantPreset()) {
+  const clean = createInitialTenantStore(preset);
+  purgeLegacyTenantData(preset.slug);
+  await saveTenantStoreAsync(clean, preset.slug);
+  return clean;
+}
 
 function openTenantDb() {
   return new Promise((resolve, reject) => {
@@ -121,6 +147,7 @@ function normalizeStore(parsed, preset) {
 }
 
 export async function loadTenantStoreAsync(preset = resolveTenantPreset()) {
+  purgeLegacyTenantData(preset.slug);
   const key = getTenantStorageKey(preset.slug);
   try {
     const fromIdb = await idbRead(key);
@@ -154,7 +181,7 @@ export async function saveTenantStoreAsync(store, slug = store?.branding?.slug |
   }
   try {
     if (typeof BroadcastChannel !== "undefined") {
-      const bc = new BroadcastChannel("wadiweb_cat_tenant_sync_v3");
+      const bc = new BroadcastChannel("wadiweb_cat_tenant_sync_v4");
       bc.postMessage({ slug, updatedAt: Date.now() });
       bc.close();
     }
@@ -166,7 +193,7 @@ export async function saveTenantStoreAsync(store, slug = store?.branding?.slug |
 
 export function subscribeTenantSync(onChange) {
   if (typeof BroadcastChannel !== "undefined") {
-    const bc = new BroadcastChannel("wadiweb_cat_tenant_sync_v3");
+    const bc = new BroadcastChannel("wadiweb_cat_tenant_sync_v4");
     bc.onmessage = () => onChange();
   }
   if (typeof window !== "undefined") {

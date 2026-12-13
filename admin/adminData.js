@@ -64,105 +64,10 @@ export const INITIAL_CLIENTS = [
   }
 ];
 
-export const INITIAL_EXAMS = [
-  {
-    id: "exm-cakra-01",
-    clientId: "cli-cakra-henta",
-    clientName: "Bimbel Cakra Henta",
-    title: "Tryout Perdana CAT Terpadu — Batch 1",
-    category: "SKD (TWK, TIU, TKP) & Psikologi",
-    token: "CAKRA26",
-    durationMinutes: 90,
-    questionCount: 100,
-    targetParticipants: 40,
-    passingGrade: 65,
-    strictMode: true,
-    maxViolations: 3,
-    status: "Siap Live",
-    scheduleLabel: "11 Des 2026 • Sesi Uji Coba"
-  }
-];
-
-export const INITIAL_QUESTIONS = [
-  {
-    id: "q-ch-01",
-    clientId: "cli-cakra-henta",
-    category: "TWK",
-    question: "Berdasarkan UUD 1945 pasal 30 ayat (2), komponen utama dalam sistem pertahanan dan keamanan rakyat semesta (Sishankamrata) adalah...",
-    options: [
-      "Polri dan Satpam",
-      "TNI dan Polri",
-      "Kementerian Pertahanan dan DPR",
-      "Pemerintah Daerah dan Satpol PP",
-      "Organisasi Kemasyarakatan"
-    ],
-    answerIndex: 1
-  },
-  {
-    id: "q-ch-02",
-    clientId: "cli-cakra-henta",
-    category: "TIU",
-    question: "Pola deret angka: 4, 9, 19, 39, 79, ... Nilai berikutnya adalah:",
-    options: ["149", "158", "159", "161", "169"],
-    answerIndex: 2
-  },
-  {
-    id: "q-ch-03",
-    clientId: "cli-cakra-henta",
-    category: "Psikologi",
-    question: "Hubungan analogi kata yang paling setara dengan KOMPAS : ARAH adalah...",
-    options: [
-      "Termometer : Suhu",
-      "Kamera : Lensa",
-      "Buku : Meja",
-      "Jam : Dinding",
-      "Pena : Tinta"
-    ],
-    answerIndex: 0
-  }
-];
-
-export const INITIAL_MONITORING = [
-  {
-    id: "mon-01",
-    clientId: "cli-cakra-henta",
-    examId: "exm-cakra-01",
-    participantCode: "CH-001",
-    name: "Peserta Uji Coba #1 (Cakra Henta)",
-    device: "Laptop Windows • Chrome",
-    progress: 45,
-    totalQuestions: 100,
-    violations: 0,
-    status: "Siap / Standby",
-    score: null
-  },
-  {
-    id: "mon-02",
-    clientId: "cli-cakra-henta",
-    examId: "exm-cakra-01",
-    participantCode: "CH-002",
-    name: "Peserta Uji Coba #2 (Cakra Henta)",
-    device: "Android Mobile • Chrome",
-    progress: 100,
-    totalQuestions: 100,
-    violations: 1,
-    status: "Selesai",
-    score: 84
-  },
-  {
-    id: "mon-03",
-    clientId: "cli-cakra-henta",
-    examId: "exm-cakra-01",
-    participantCode: "CH-003",
-    name: "Peserta Uji Coba #3 (Cakra Henta)",
-    device: "Android Mobile • Edge",
-    progress: 62,
-    totalQuestions: 100,
-    violations: 3,
-    status: "Auto-Submit (3/3)",
-    score: 52
-  }
-];
+// Data jadwal, soal, dan monitoring awal dibiarkan bersih (clean) — terisi saat operasional live
+export const INITIAL_EXAMS = [];
+export const INITIAL_QUESTIONS = [];
+export const INITIAL_MONITORING = [];
 
 export function slugifySubdomain(name) {
   const cleaned = String(name || "")
