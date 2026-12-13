@@ -1139,8 +1139,14 @@ body {
 }
 
 /* =====================================================
-   RESPONSIVE BREAKPOINTS (1920px -> 320px)
+   RESPONSIVE BREAKPOINTS (1920px+ -> 320px)
    ===================================================== */
+@media (min-width: 1440px) {
+  .admin-content {
+    max-width: 1560px;
+  }
+}
+
 @media (max-width: 1120px) {
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1180,18 +1186,28 @@ body {
   }
 
   .admin-content {
-    padding-bottom: 5rem;
+    padding-bottom: calc(5.2rem + env(safe-area-inset-bottom));
   }
 
   .mobile-bottom-nav {
     display: grid;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .admin-toast {
-    bottom: 4.5rem;
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
     left: 0.75rem;
     right: 0.75rem;
     text-align: center;
+  }
+
+  .admin-modal {
+    padding: 0.5rem;
+  }
+
+  .admin-modal-card {
+    max-height: 94dvh;
+    padding: 1rem;
   }
 
   #clients-table {

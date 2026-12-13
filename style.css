@@ -3483,7 +3483,7 @@ body.exam-strict-mode .cat-shell {
 
   .chat-widget {
     right: 12px;
-    bottom: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
   }
 
   .chat-panel {
@@ -3491,6 +3491,10 @@ body.exam-strict-mode .cat-shell {
     max-width: calc(100vw - 24px);
     height: min(500px, 78dvh);
     max-height: 82dvh;
+  }
+
+  .submit-modal-actions {
+    grid-template-columns: 1fr;
   }
 
   /* Quick replies horizontal scroll di HP agar hemat ruang vertikal saat keyboard muncul */
@@ -3537,7 +3541,8 @@ body.exam-strict-mode .cat-shell {
     justify-content: space-between;
   }
 
-  .cat-q-footer {
+  .cat-q-footer,
+  .submit-summary-pills {
     grid-template-columns: 1fr;
   }
 

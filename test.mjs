@@ -450,6 +450,18 @@ assert.equal(resolveExportRows(ranked300, selectAll300).length, 300);
 const partialSel = new Set([ranked300[0]._rowKey, ranked300[249]._rowKey]);
 assert.equal(resolveExportRows(ranked300, partialSel).length, 2);
 
+// Validasi responsif lintas resolusi (desktop ultra-wide >=1440px hingga mobile kecil 320px + safe-area)
+for (const htmlFile of ["index.html", "admin/index.html", "client/index.html", "client/admin/index.html"]) {
+  const h = fs.readFileSync(new URL(`./${htmlFile}`, import.meta.url), "utf8");
+  assert.ok(h.includes("viewport-fit=cover"), `${htmlFile} harus memakai viewport-fit=cover untuk layar mobile modern`);
+}
+for (const cssFile of ["style.css", "admin/admin.css", "client/exam.css", "client/admin/clientAdmin.css"]) {
+  const c = fs.readFileSync(new URL(`./${cssFile}`, import.meta.url), "utf8");
+  assert.ok(c.includes("overflow-x: clip"), `${cssFile} harus mencegah horizontal overflow`);
+  assert.ok(c.includes("@media (min-width: 1440px)"), `${cssFile} harus punya aturan desktop ultra-wide (>=1440px)`);
+  assert.ok(c.includes("env(safe-area-inset-bottom)"), `${cssFile} harus mendukung safe-area mobile`);
+}
+
 // 11. Validasi Live Monitoring, Spectate Modal & End-to-End Native Node.js API Server
 assert.ok(clientAdminHtml.includes('data-panel="live"'), "Admin klien harus punya panel Monitor & Spectate Live");
 assert.ok(clientAdminHtml.includes("spectate-modal"), "Admin klien harus punya modal Spectate Live siswa");

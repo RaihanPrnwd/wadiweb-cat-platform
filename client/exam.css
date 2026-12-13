@@ -678,20 +678,44 @@ body.exam-strict-mode .portal-footer {
 
 /* FOOTER */
 .portal-footer {
-  background: var(--navy); color: #94a3b8; padding: 1rem 0; font-size: 0.82rem;
+  background: var(--navy); color: #94a3b8; padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom)); font-size: 0.82rem;
 }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .portal-footer a { color: #fbbf24; text-decoration: none; font-weight: 600; }
 
-/* RESPONSIVE */
+/* FULL RESPONSIVE COVERAGE (1920px+ -> 320px) */
+@media (min-width: 1440px) {
+  .container { max-width: 1280px; }
+  .exam-workspace { grid-template-columns: minmax(0, 1fr) 340px; }
+}
+
+@media (max-width: 1024px) {
+  .exam-workspace { grid-template-columns: minmax(0, 1fr) 265px; }
+}
+
 @media (max-width: 900px) {
   .login-grid, .exam-workspace { grid-template-columns: 1fr; }
   .question-panel { border-right: none; border-bottom: 1px solid var(--border); }
+  .q-table-wrap { -webkit-overflow-scrolling: touch; }
 }
 
 @media (max-width: 640px) {
+  .exam-topbar { padding: 0.65rem 0.85rem; }
+  .exam-topbar-inner { flex-wrap: wrap; gap: 0.55rem; }
+  .exam-controls { width: 100%; justify-content: space-between; }
   .q-footer { grid-template-columns: 1fr 1fr; }
   .doubt-toggle { grid-column: 1 / -1; order: -1; width: 100%; }
   #btn-prev, #btn-next { width: 100%; }
   .modal-actions-grid { grid-template-columns: 1fr; }
+  .score-box { width: 100%; }
+  .result-actions .btn { width: 100%; }
+  .exam-modal-card, .exam-lock-card { padding: 1.2rem; }
+}
+
+@media (max-width: 390px) {
+  .container { width: calc(100% - 1.25rem); }
+  .q-footer { grid-template-columns: 1fr; }
+  .submit-summary-pills { grid-template-columns: 1fr; }
+  .exam-controls { flex-direction: column; align-items: stretch; }
+  .exam-controls .btn { width: 100%; }
 }
