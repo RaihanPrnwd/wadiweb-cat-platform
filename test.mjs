@@ -43,6 +43,7 @@ import {
   computeRekapStats,
   paginateRows,
   resolveExportRows,
+  removeSubmissionsByKeys,
   filterExamQuestions,
   buildStyledExcelWorkbook,
   buildPrintablePdfHtml
@@ -451,6 +452,10 @@ assert.equal(resolveExportRows(ranked300, selectAll300).length, 300);
 // Select parsial lintas halaman (peserta #1 di halaman 1 & peserta #250 di halaman 13)
 const partialSel = new Set([ranked300[0]._rowKey, ranked300[249]._rowKey]);
 assert.equal(resolveExportRows(ranked300, partialSel).length, 2);
+assert.equal(removeSubmissionsByKeys(mock300, partialSel).length, 298, "Hapus 2 peserta terpilih harus menyisakan 298 peserta");
+assert.equal(removeSubmissionsByKeys(mock300, selectAll300).length, 0, "Hapus semua 300 peserta terpilih harus menyisakan 0 peserta");
+assert.ok(clientAdminHtml.includes('id="btn-delete-selected-results"') && clientAdminHtml.includes('id="rekap-delete-modal"'), "Rekap harus punya tombol Hapus Terpilih & modal konfirmasi hapus");
+assert.ok(clientAdminJs.includes("data-del-rekap"), "Rekap harus punya tombol hapus per baris peserta");
 
 // Validasi responsif lintas resolusi (desktop ultra-wide >=1440px hingga mobile kecil 320px + safe-area)
 for (const htmlFile of ["index.html", "admin/index.html", "client/index.html", "client/admin/index.html"]) {

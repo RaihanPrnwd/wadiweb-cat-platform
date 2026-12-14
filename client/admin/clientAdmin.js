@@ -16,6 +16,7 @@ import {
   computeRekapStats,
   paginateRows,
   resolveExportRows,
+  removeSubmissionsByKeys,
   filterExamQuestions,
   getSubmissionRowKey,
   buildStyledExcelWorkbook,
@@ -33,6 +34,7 @@ let livePollInterval = null;
 let lastFinishedLiveCount = -1;
 let toastTimer = null;
 const selectedRekapKeys = new Set();
+let pendingDeleteRekapKeys = null;
 let rekapPage = 1;
 let rekapPageSize = 20;
 
@@ -394,11 +396,14 @@ function renderRekapTable() {
 
   const clearSelBtn = document.getElementById("btn-rekap-clear-sel");
   const delSelBtn = document.getElementById("btn-delete-selected-results");
+  const delSelLabel = document.getElementById("btn-delete-selected-label");
   const selInfoEl = document.getElementById("rekap-selection-info");
   if (clearSelBtn) clearSelBtn.classList.toggle("hidden", selectedInFilteredCount === 0);
   if (delSelBtn) {
-    delSelBtn.classList.toggle("hidden", selectedInFilteredCount === 0);
-    delSelBtn.textContent = `Hapus Terpilih (${selectedInFilteredCount})`;
+    delSelBtn.disabled = selectedInFilteredCount === 0;
+  }
+  if (delSelLabel) {
+    delSelLabel.textContent = `Hapus Terpilih (${selectedInFilteredCount})`;
   }
   if (selInfoEl) {
     selInfoEl.classList.toggle("active", selectedInFilteredCount > 0);
@@ -462,11 +467,14 @@ function renderRekapTable() {
               <td><span class="status-badge ${viol >= maxV ? "err" : viol > 0 ? "trial" : "ok"}">${viol}/${maxV}</span></td>
               <td><span class="status-badge ${s.passed ? "ok" : "err"}">${escapeHtml(s.statusLabel)}</span></td>
               <td><small style="color:var(--text-muted)">${escapeHtml(s.finishedAt)}</small></td>
+              <td>
+                <button type="button" class="btn btn-danger-soft btn-sm" data-del-rekap="${escapeHtml(s._rowKey)}" title="Hapus peserta ini">Hapus</button>
+              </td>
             </tr>
           `;
         })
         .join("")
-    : `<tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:1.6rem;">${
+    : `<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:1.6rem;">${
         store.submissions.length === 0
           ? "Belum ada data hasil ujian peserta."
           : "Tidak ada peserta yang cocok dengan kombinasi filter saat ini."
@@ -1091,6 +1099,20 @@ async function init() {
       return;
     }
 
+    const delRekapBtn = e.target.closest("[data-del-rekap]");
+    if (delRekapBtn) {
+      const key = delRekapBtn.getAttribute("data-del-rekap");
+      const target = store?.submissions.find((item, idx) => getSubmissionRowKey(item, idx) === key);
+      if (target) {
+        pendingDeleteRekapKeys = new Set([key]);
+        document.getElementById("rekap-del-title").textContent = "Hapus 1 Peserta dari Rekap";
+        document.getElementById("rekap-del-desc").textContent =
+          `Hapus hasil ujian atas nama "${target.participantName}" (${target.participantCode}) secara permanen?`;
+        document.getElementById("rekap-delete-modal").classList.remove("hidden");
+      }
+      return;
+    }
+
     const specBtn = e.target.closest("[data-spectate-id]");
     if (specBtn) {
       activeSpectateSessionId = specBtn.getAttribute("data-spectate-id");
@@ -1396,16 +1418,28 @@ async function init() {
     renderRekapTable();
   });
 
-  document.getElementById("btn-delete-selected-results").addEventListener("click", async () => {
+  document.getElementById("btn-delete-selected-results").addEventListener("click", () => {
     if (!store || selectedRekapKeys.size === 0) return;
     const rows = filterAndSortSubmissions(store.submissions, getActiveRekapFilters());
     const toDelete = new Set(rows.filter((r) => selectedRekapKeys.has(r._rowKey)).map((r) => r._rowKey));
     if (toDelete.size === 0) return;
-    store.submissions = store.submissions.filter((item, idx) => !toDelete.has(getSubmissionRowKey(item, idx)));
-    toDelete.forEach((k) => selectedRekapKeys.delete(k));
+    pendingDeleteRekapKeys = toDelete;
+    document.getElementById("rekap-del-title").textContent = `Hapus ${toDelete.size} Peserta Terpilih`;
+    document.getElementById("rekap-del-desc").textContent =
+      `Anda akan menghapus ${toDelete.size} data rekap peserta yang dipilih secara permanen (tidak dapat dibatalkan). Lanjutkan?`;
+    document.getElementById("rekap-delete-modal").classList.remove("hidden");
+  });
+
+  document.getElementById("btn-confirm-rekap-delete").addEventListener("click", async () => {
+    if (!store || !pendingDeleteRekapKeys || pendingDeleteRekapKeys.size === 0) return;
+    const deletedCount = pendingDeleteRekapKeys.size;
+    store.submissions = removeSubmissionsByKeys(store.submissions, pendingDeleteRekapKeys);
+    pendingDeleteRekapKeys.forEach((k) => selectedRekapKeys.delete(k));
+    pendingDeleteRekapKeys = null;
+    document.getElementById("rekap-delete-modal").classList.add("hidden");
     await saveTenantStoreAsync(store);
     await renderAll();
-    showToast(`${toDelete.size} data peserta terpilih dihapus.`);
+    showToast(`${deletedCount} data peserta berhasil dihapus dari rekap.`);
   });
 
   // Export Excel Profesional (.xls) — otomatis memakai data terpilih jika ada selection

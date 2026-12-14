@@ -275,7 +275,10 @@
                   <span id="btn-rekap-select-all-label">Select All (0)</span>
                 </button>
                 <button type="button" id="btn-rekap-clear-sel" class="btn btn-outline btn-sm hidden">Batal Pilih</button>
-                <button type="button" id="btn-delete-selected-results" class="btn btn-danger-soft btn-sm hidden">Hapus Terpilih (0)</button>
+                <button type="button" id="btn-delete-selected-results" class="btn btn-danger-soft btn-sm" disabled>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                  <span id="btn-delete-selected-label">Hapus Terpilih (0)</span>
+                </button>
                 <span id="rekap-selection-info" class="rekap-sel-info">0 peserta dipilih</span>
               </div>
               <div class="rekap-sel-right">
@@ -305,6 +308,7 @@
                     <th>Pelanggaran</th>
                     <th>Status</th>
                     <th>Waktu</th>
+                    <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="results-tbody"></tbody>
@@ -605,6 +609,23 @@
         <button type="button" class="btn btn-outline btn-sm" id="btn-spec-unlock"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg> Buka Kunci Layar</button>
         <button type="button" class="btn btn-outline btn-sm" id="btn-spec-reset-viol"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Reset Pelanggaran</button>
         <button type="button" class="btn btn-danger-soft btn-sm" id="btn-spec-force-submit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg> Paksa Kumpulkan Ujian</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI HAPUS PESERTA REKAP NILAI -->
+  <div id="rekap-delete-modal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="rekap-del-title">
+    <div class="admin-modal-card" style="max-width:440px;">
+      <div class="modal-head">
+        <h3 id="rekap-del-title">Hapus Data Rekap Peserta</h3>
+        <button type="button" class="modal-close-btn" data-close="rekap-delete-modal" aria-label="Tutup">✕</button>
+      </div>
+      <p id="rekap-del-desc" style="font-size:0.88rem;color:var(--text-muted);margin-bottom:1.15rem;line-height:1.55;">
+        Data peserta yang dipilih akan dihapus permanen dari rekap nilai.
+      </p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" data-close="rekap-delete-modal">Batal</button>
+        <button type="button" id="btn-confirm-rekap-delete" class="btn btn-danger-soft">Ya, Hapus Permanen</button>
       </div>
     </div>
   </div>

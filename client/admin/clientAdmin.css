@@ -199,6 +199,7 @@ html, body {
 .btn-primary:hover { background: var(--primary-hover); }
 .btn-outline { background: var(--surface); color: var(--navy); border-color: #cbd5e1; }
 .btn-danger-soft { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+.btn:disabled { opacity: 0.48; cursor: not-allowed; }
 
 .status-badge {
   display: inline-flex; align-items: center; font-size: 0.72rem; font-weight: 700;

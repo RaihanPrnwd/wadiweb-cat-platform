@@ -37,6 +37,11 @@ export function resolveExportRows(filteredRows = [], selectedKeys = new Set()) {
   return picked.length > 0 ? picked : filteredRows;
 }
 
+export function removeSubmissionsByKeys(submissions = [], keysToDelete = new Set()) {
+  if (!keysToDelete || keysToDelete.size === 0) return [...(submissions || [])];
+  return (submissions || []).filter((item, idx) => !keysToDelete.has(getSubmissionRowKey(item, idx)));
+}
+
 /**
  * Filter & cari Bank Soal berdasarkan kategori + kata kunci (nomor soal #N, teks soal, opsi A-E, pembahasan, tabel).
  * Mengembalikan array objek { question, originalNumber } agar nomor urut asli soal tetap akurat saat dicari.
