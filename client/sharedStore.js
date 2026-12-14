@@ -348,9 +348,23 @@ function shuffleArray(list, rng = Math.random) {
   return arr;
 }
 
+function inferSharedGroupKey(q) {
+  if (q && q.groupId) return String(q.groupId).trim();
+  const firstLine = String(q?.question || "").split(/\n/)[0]?.trim() || "";
+  if (
+    /^(?:Teks|Bacaan|Wacana|Informasi|Cerita|Tabel|Grafik|Gambar|Stimulus|Kasus|Untuk\s+(?:menjawab\s+)?soal|Soal\s+(?:nomor|no\.?))\b[\s\S]{0,60}?\d{1,3}\s*(?:sampai(?:\s+dengan)?|s\.?d\.?|hingga|[-–—])\s*(?:(?:nomor|no\.?)\s*)?\d{1,3}/i.test(
+      firstLine
+    )
+  ) {
+    return `auto:${firstLine.toLowerCase()}`;
+  }
+  return "";
+}
+
 /**
  * Menyiapkan paket soal per peserta:
- * - Acak urutan soal otomatis (shuffleQuestions = true)
+ * - Acak urutan soal otomatis (shuffleQuestions = true), KECUALI soal bergrup wacana/bacaan bersama
+ *   (groupId sama) yang diikat menjadi 1 blok dan tetap berurutan (1 -> 2 -> 3) tidak terpisah.
  * - Acak urutan pilihan ganda A–E otomatis + remap answerIndex (shuffleOptions = true),
  *   kecuali soal figural gambar-only di mana label A–E tercetak permanen di dalam gambar.
  */
@@ -359,26 +373,59 @@ export function prepareExamQuestions(questions, options = {}) {
   const shuffleOptions = options.shuffleOptions !== false;
   const rng = options.rng || Math.random;
 
-  const cloned = (questions || []).map((q) => {
+  const cloned = (questions || []).map((q, origIdx) => {
     const opts = Array.isArray(q.options) ? [...q.options] : [];
     const canShuffleOpts = shuffleOptions && !q.isImageOnlyOptions && opts.length >= 2;
 
     if (!canShuffleOpts) {
-      return { ...q, options: opts };
+      return { ...q, options: opts, _origIdx: origIdx };
     }
 
-    const indexed = opts.map((text, origIdx) => ({ text, isCorrect: origIdx === q.answerIndex }));
+    const indexed = opts.map((text, idx) => ({ text, isCorrect: idx === q.answerIndex }));
     const mixed = shuffleArray(indexed, rng);
     const newAnswerIndex = mixed.findIndex((item) => item.isCorrect);
 
     return {
       ...q,
       options: mixed.map((item) => item.text),
-      answerIndex: newAnswerIndex >= 0 ? newAnswerIndex : 0
+      answerIndex: newAnswerIndex >= 0 ? newAnswerIndex : 0,
+      _origIdx: origIdx
     };
   });
 
-  return shuffleQuestions ? shuffleArray(cloned, rng) : cloned;
+  // Kelompokkan soal dengan groupId / wacana bersama agar tetap berurutan sebagai satu blok utuh
+  const units = [];
+  const groupBuckets = new Map();
+
+  for (const item of cloned) {
+    const gKey = inferSharedGroupKey(item);
+    if (!gKey) {
+      units.push([item]);
+    } else if (groupBuckets.has(gKey)) {
+      groupBuckets.get(gKey).push(item);
+    } else {
+      const bucket = [item];
+      groupBuckets.set(gKey, bucket);
+      units.push(bucket);
+    }
+  }
+
+  for (const bucket of groupBuckets.values()) {
+    bucket.sort((a, b) => {
+      const ao = Number.isFinite(Number(a.groupOrder)) && a.groupOrder !== null ? Number(a.groupOrder) : a._origIdx;
+      const bo = Number.isFinite(Number(b.groupOrder)) && b.groupOrder !== null ? Number(b.groupOrder) : b._origIdx;
+      return ao - bo;
+    });
+    if (bucket.length > 1) {
+      bucket.forEach((item, idx) => {
+        item._groupPosition = idx + 1;
+        item._groupTotal = bucket.length;
+      });
+    }
+  }
+
+  const orderedUnits = shuffleQuestions ? shuffleArray(units, rng) : units;
+  return orderedUnits.flat().map(({ _origIdx, ...rest }) => rest);
 }
 
 /* =========================================================

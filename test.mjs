@@ -48,7 +48,7 @@ import {
   buildStyledExcelWorkbook,
   buildPrintablePdfHtml
 } from "./client/reportExporter.js";
-import { parseOptionsLine } from "./client/docxImporter.js";
+import { parseOptionsLine, parseSharedPassageHeader } from "./client/docxImporter.js";
 import os from "node:os";
 import path from "node:path";
 
@@ -489,6 +489,41 @@ assert.equal(filterExamQuestions(mockBank, { search: "lazim", category: "SINONIM
 
 assert.ok(clientAdminHtml.includes('id="q-search"') && clientAdminHtml.includes('id="q-edit-id"'), "Bank Soal harus punya input search dan modal edit soal");
 assert.ok(clientAdminJs.includes("openQuestionModal") && clientAdminJs.includes("data-edit-q"), "Admin klien harus mendukung Edit Soal (teks soal, teks opsi, dan kunci jawaban)");
+
+// Validasi deteksi soal 1 bacaan beberapa pertanyaan + Block-Shuffle tetap berurutan
+assert.deepEqual(parseSharedPassageHeader("Teks untuk menjawab soal nomor 6 sampai dengan nomor 8."), { startNum: 6, endNum: 8 });
+assert.deepEqual(parseSharedPassageHeader("Bacaan berikut untuk soal no. 1-4:"), { startNum: 1, endNum: 4 });
+assert.deepEqual(parseSharedPassageHeader("Soal nomor 10 s.d. 12 berdasarkan tabel berikut"), { startNum: 10, endNum: 12 });
+
+const groupedMix = [
+  { id: "s1", question: "Mandiri 1", options: ["A", "B"], answerIndex: 0 },
+  { id: "s2", question: "Mandiri 2", options: ["A", "B"], answerIndex: 0 },
+  { id: "g1", question: "Bacaan 1 — Q1", options: ["A", "B"], answerIndex: 0, groupId: "grp-1", groupOrder: 1 },
+  { id: "g2", question: "Bacaan 1 — Q2", options: ["A", "B"], answerIndex: 1, groupId: "grp-1", groupOrder: 2 },
+  { id: "g3", question: "Bacaan 1 — Q3", options: ["A", "B"], answerIndex: 0, groupId: "grp-1", groupOrder: 3 },
+  { id: "s3", question: "Mandiri 3", options: ["A", "B"], answerIndex: 1 },
+  { id: "lg1", question: "Teks untuk menjawab soal nomor 9 sampai dengan nomor 10.\nCerita...\n\nQ9?", options: ["A", "B"], answerIndex: 0 },
+  { id: "lg2", question: "Teks untuk menjawab soal nomor 9 sampai dengan nomor 10.\nCerita...\n\nQ10?", options: ["A", "B"], answerIndex: 1 }
+];
+for (let trial = 1; trial <= 15; trial += 1) {
+  let tSeed = trial * 137;
+  const rngT = () => {
+    tSeed = (tSeed * 9301 + 49297) % 233280;
+    return tSeed / 233280;
+  };
+  const shuffled = prepareExamQuestions(groupedMix, { shuffleQuestions: true, shuffleOptions: true, rng: rngT });
+  assert.equal(shuffled.length, groupedMix.length);
+  const i1 = shuffled.findIndex((x) => x.id === "g1");
+  const i2 = shuffled.findIndex((x) => x.id === "g2");
+  const i3 = shuffled.findIndex((x) => x.id === "g3");
+  assert.equal(i2, i1 + 1, "Grup bacaan soal ke-2 harus langsung setelah soal ke-1");
+  assert.equal(i3, i2 + 1, "Grup bacaan soal ke-3 harus langsung setelah soal ke-2");
+  assert.equal(shuffled[i1]._groupPosition, 1);
+  assert.equal(shuffled[i1]._groupTotal, 3);
+  const l1 = shuffled.findIndex((x) => x.id === "lg1");
+  const l2 = shuffled.findIndex((x) => x.id === "lg2");
+  assert.equal(l2, l1 + 1, "Soal wacana bersama legacy (tanpa groupId) juga harus tetap berurutan");
+}
 
 // 11. Validasi Live Monitoring, Spectate Modal & End-to-End Native Node.js API Server
 assert.ok(clientAdminHtml.includes('data-panel="live"'), "Admin klien harus punya panel Monitor & Spectate Live");

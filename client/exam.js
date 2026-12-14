@@ -372,7 +372,8 @@ function renderQuestion() {
   if (!q) return;
 
   document.getElementById("q-number").textContent = `Soal No. ${examState.currentIndex + 1} dari ${qs.length}`;
-  document.getElementById("q-category").textContent = q.category;
+  document.getElementById("q-category").textContent =
+    q._groupTotal > 1 ? `${q.category} • Grup Bacaan ${q._groupPosition}/${q._groupTotal}` : q.category;
   document.getElementById("q-text").textContent = q.question;
 
   const tableSlot = document.getElementById("q-table-slot");

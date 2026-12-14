@@ -347,17 +347,23 @@ function isDocumentMetaLine(text) {
   );
 }
 
-function parseSharedPassageHeader(line) {
-  const m = String(line || "")
-    .trim()
-    .match(
-      /^(?:Teks|Bacaan|Wacana|Informasi|Cerita|Tabel)\s+untuk\s+(?:menjawab\s+)?soal\s+nomor\s+(\d{1,3})\s*(?:sampai(?:\s+dengan)?|s\.?d\.?|hingga|[-–—])\s*(?:nomor\s+)?(\d{1,3})/i
-    );
-  if (!m) return null;
-  const startNum = Number(m[1]);
-  const endNum = Number(m[2]);
-  if (!Number.isFinite(startNum) || !Number.isFinite(endNum) || endNum < startNum) return null;
-  return { startNum, endNum };
+export function parseSharedPassageHeader(line) {
+  const txt = String(line || "").trim();
+  const patterns = [
+    /^(?:Teks|Bacaan|Wacana|Informasi|Cerita|Tabel|Grafik|Gambar|Stimulus|Kasus)\b[\s\S]{0,40}?\b(?:untuk\s+)?(?:menjawab\s+)?soal\s+(?:nomor|no\.?)\s*(\d{1,3})\s*(?:sampai(?:\s+dengan)?|s\.?d\.?|hingga|[-–—])\s*(?:(?:nomor|no\.?)\s*)?(\d{1,3})/i,
+    /^(?:Untuk\s+(?:menjawab\s+)?)?soal\s+(?:nomor|no\.?)\s*(\d{1,3})\s*(?:sampai(?:\s+dengan)?|s\.?d\.?|hingga|[-–—])\s*(?:(?:nomor|no\.?)\s*)?(\d{1,3})\b/i
+  ];
+  for (const re of patterns) {
+    const m = txt.match(re);
+    if (m) {
+      const startNum = Number(m[1]);
+      const endNum = Number(m[2]);
+      if (Number.isFinite(startNum) && Number.isFinite(endNum) && endNum > startNum && endNum - startNum <= 30) {
+        return { startNum, endNum };
+      }
+    }
+  }
+  return null;
 }
 
 // Memecah opsi inline seperti "A.  GanjilB.  UmumC.  Langka", "A. 10B. 20C. 30", atau "C. Integrasi  D. Sentimen"
@@ -426,7 +432,8 @@ export async function parseSoalDocx(arrayBuffer, defaultCategory = "TIU") {
   let currentCategory = defaultCategory;
   let currentQ = null;
   let seenFirstQuestion = false;
-  let activePassage = null; // { startNum, endNum, category, lines: [], collecting: boolean }
+  let activePassage = null; // { id, label, startNum, endNum, category, lines: [], tableRows: null, collecting: boolean, seq: 0 }
+  let passageCounter = 0;
 
   const pushCurrent = () => {
     if (!currentQ) return;
@@ -446,7 +453,9 @@ export async function parseSoalDocx(arrayBuffer, defaultCategory = "TIU") {
 
   for (const blk of blocks) {
     if (blk.type === "tbl") {
-      if (currentQ) {
+      if (activePassage && activePassage.collecting) {
+        activePassage.tableRows = activePassage.tableRows ? [...activePassage.tableRows, ...blk.rows] : blk.rows;
+      } else if (currentQ) {
         currentQ.tableRows = currentQ.tableRows ? [...currentQ.tableRows, ...blk.rows] : blk.rows;
       }
       continue;
@@ -488,12 +497,17 @@ export async function parseSoalDocx(arrayBuffer, defaultCategory = "TIU") {
       const passageHdr = parseSharedPassageHeader(line);
       if (passageHdr) {
         pushCurrent();
+        passageCounter += 1;
         activePassage = {
+          id: `grp-${passageCounter}`,
+          label: `Grup Soal ${passageHdr.startNum}–${passageHdr.endNum}`,
           startNum: passageHdr.startNum,
           endNum: passageHdr.endNum,
           category: currentCategory || defaultCategory,
           lines: [line],
-          collecting: true
+          tableRows: null,
+          collecting: true,
+          seq: 0
         };
         continue;
       }
@@ -521,17 +535,19 @@ export async function parseSoalDocx(arrayBuffer, defaultCategory = "TIU") {
               activePassage = null;
             }
           }
-          const passagePrefix =
-            activePassage && num >= activePassage.startNum && num <= activePassage.endNum
-              ? `${activePassage.lines.join("\n")}\n\n`
-              : "";
+          const inPassage = activePassage && num >= activePassage.startNum && num <= activePassage.endNum;
+          if (inPassage) activePassage.seq += 1;
+          const passagePrefix = inPassage ? `${activePassage.lines.join("\n")}\n\n` : "";
           currentQ = {
             sourceNumber: num,
             category: currentCategory || defaultCategory,
             question: `${passagePrefix}${bodyText}`.trim(),
             options: [],
             imageDataUrl: blk.images[0]?.dataUrl || null,
-            tableRows: null,
+            tableRows: inPassage && activePassage.tableRows ? activePassage.tableRows : null,
+            groupId: inPassage ? activePassage.id : null,
+            groupOrder: inPassage ? activePassage.seq : null,
+            groupLabel: inPassage ? activePassage.label : null,
             answerIndex: 0,
             explanation: ""
           };
@@ -707,9 +723,14 @@ export async function importDocxPair(soalBuffer, kjBuffer = null, options = {}) 
       explanation: kj?.explanation || "",
       imageDataUrl: q.imageDataUrl || null,
       isImageOnlyOptions: Boolean(q.isImageOnlyOptions),
-      tableRows: q.tableRows || null
+      tableRows: q.tableRows || null,
+      groupId: q.groupId || null,
+      groupOrder: q.groupOrder ?? null,
+      groupLabel: q.groupLabel || null
     };
   });
+
+  const groupIds = new Set(merged.map((q) => q.groupId).filter(Boolean));
 
   return {
     questions: merged,
@@ -719,6 +740,7 @@ export async function importDocxPair(soalBuffer, kjBuffer = null, options = {}) 
       matchedKeys: matchedCount,
       imageQuestions: imageCount,
       tableQuestions: tableCount,
+      groupCount: groupIds.size,
       categories: [...new Set(merged.map((q) => q.category))]
     }
   };

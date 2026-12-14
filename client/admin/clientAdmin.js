@@ -580,6 +580,7 @@ function renderQuestionsView() {
               <span class="status-badge trial">${escapeHtml(q.category)}</span>
               <strong>Soal #${originalNumber}</strong>
               <span class="status-badge ok" style="margin-left:0.35rem;">Kunci: ${LETTERS[q.answerIndex] || "A"}</span>
+              ${q.groupId ? `<span class="status-badge trial" style="margin-left:0.25rem;" title="Tetap berurutan saat soal diacak">Grup Berurutan: ${escapeHtml(q.groupLabel || q.groupId)}</span>` : ""}
               ${q.imageDataUrl ? `<span class="status-badge ok" style="margin-left:0.25rem;">Bergambar</span>` : ""}
             </div>
             <div class="q-card-actions">
@@ -627,6 +628,7 @@ function openQuestionModal(editQuestionId = null) {
       document.getElementById(`q-o${i}`).value = opts[i] ?? "";
     }
     document.getElementById("q-ans").value = String(Math.max(0, Math.min(4, Number(target.answerIndex) || 0)));
+    document.getElementById("q-group-id").value = target.groupId || "";
     document.getElementById("q-exp").value = target.explanation || "";
   } else {
     document.getElementById("question-modal-title").textContent = "Tambah Soal Manual";
@@ -634,6 +636,7 @@ function openQuestionModal(editQuestionId = null) {
     document.getElementById("q-edit-id").value = "";
     document.getElementById("q-cat").value = "TIU";
     document.getElementById("q-ans").value = "0";
+    document.getElementById("q-group-id").value = "";
   }
 
   document.getElementById("question-modal").classList.remove("hidden");
@@ -786,6 +789,7 @@ async function previewExamDocxUpload() {
       <span class="import-stat-chip">${st.categories.length} Sub-Materi</span>
       ${st.imageQuestions > 0 ? `<span class="import-stat-chip ok">${st.imageQuestions} Gambar Figural</span>` : ""}
       ${st.tableQuestions > 0 ? `<span class="import-stat-chip ok">${st.tableQuestions} Tabel</span>` : ""}
+      ${st.groupCount > 0 ? `<span class="import-stat-chip ok">${st.groupCount} Grup Bacaan Berurutan</span>` : ""}
     `;
 
     document.getElementById("ce-preview-list").innerHTML = res.questions
@@ -1273,18 +1277,23 @@ async function init() {
     const ansIdx = Math.max(0, Math.min(Number(document.getElementById("q-ans").value) || 0, opts.length - 1));
     const category = document.getElementById("q-cat").value.trim() || "TIU";
     const questionText = document.getElementById("q-text").value.trim();
+    const groupIdVal = document.getElementById("q-group-id").value.trim() || null;
     const explanation = document.getElementById("q-exp").value.trim();
 
     ex.questions = ex.questions || [];
     if (editId) {
       const idx = ex.questions.findIndex((q) => q.id === editId);
       if (idx >= 0) {
+        const prev = ex.questions[idx];
         ex.questions[idx] = {
-          ...ex.questions[idx],
+          ...prev,
           category,
           question: questionText,
           options: opts,
           answerIndex: ansIdx,
+          groupId: groupIdVal,
+          groupLabel: groupIdVal ? (prev.groupId === groupIdVal ? prev.groupLabel : groupIdVal) : null,
+          groupOrder: groupIdVal ? (prev.groupOrder ?? idx + 1) : null,
           explanation
         };
         await saveTenantStoreAsync(store);
@@ -1302,6 +1311,9 @@ async function init() {
       question: questionText,
       options: opts,
       answerIndex: ansIdx,
+      groupId: groupIdVal,
+      groupLabel: groupIdVal,
+      groupOrder: groupIdVal ? ex.questions.length + 1 : null,
       explanation,
       imageDataUrl: null,
       isImageOnlyOptions: false,
