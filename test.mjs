@@ -43,9 +43,11 @@ import {
   computeRekapStats,
   paginateRows,
   resolveExportRows,
+  filterExamQuestions,
   buildStyledExcelWorkbook,
   buildPrintablePdfHtml
 } from "./client/reportExporter.js";
+import { parseOptionsLine } from "./client/docxImporter.js";
 import os from "node:os";
 import path from "node:path";
 
@@ -461,6 +463,27 @@ for (const cssFile of ["style.css", "admin/admin.css", "client/exam.css", "clien
   assert.ok(c.includes("@media (min-width: 1440px)"), `${cssFile} harus punya aturan desktop ultra-wide (>=1440px)`);
   assert.ok(c.includes("env(safe-area-inset-bottom)"), `${cssFile} harus mendukung safe-area mobile`);
 }
+
+// Validasi anti-terpotong parser opsi DOCX + fitur Edit Soal & Search Bank Soal
+const gluedNums = parseOptionsLine("A. 10B. 20C. 30D. 40E. 50");
+assert.equal(gluedNums.length, 5, "Opsi menempel angka (10B. 20) harus terpecah utuh 5 opsi");
+assert.deepEqual(gluedNums.map((o) => o.text), ["10", "20", "30", "40", "50"]);
+
+const abbrevSafe = parseOptionsLine("A. Menurut Dr. B. Habibie teknologi dirgantara sangat penting");
+assert.equal(abbrevSafe.length, 1, "Singkatan nama Dr. B. Habibie tidak boleh salah memotong teks opsi A");
+assert.ok(abbrevSafe[0].text.includes("Habibie"), "Teks opsi dengan singkatan tidak boleh terpotong");
+
+const mockBank = [
+  { id: "q1", category: "SINONIM", question: "LAZIM =", options: ["Umum", "Langka"], answerIndex: 0, explanation: "Lazim berarti umum" },
+  { id: "q2", category: "NUMERIK", question: "Hasil 12 x 5 adalah", options: ["50", "60"], answerIndex: 1, explanation: "12 kali 5 sama dengan 60" },
+  { id: "q3", category: "ANALITIS", question: "Urutan pelari tercepat", options: ["Andi", "Budi"], answerIndex: 0, explanation: "Andi di posisi pertama" }
+];
+assert.equal(filterExamQuestions(mockBank, { search: "#2" })[0].originalNumber, 2, "Search nomor #2 harus mempertahankan nomor asli #2");
+assert.equal(filterExamQuestions(mockBank, { search: "Budi" })[0].originalNumber, 3, "Search teks opsi jawaban harus menemukan soal #3");
+assert.equal(filterExamQuestions(mockBank, { search: "lazim", category: "SINONIM" }).length, 1);
+
+assert.ok(clientAdminHtml.includes('id="q-search"') && clientAdminHtml.includes('id="q-edit-id"'), "Bank Soal harus punya input search dan modal edit soal");
+assert.ok(clientAdminJs.includes("openQuestionModal") && clientAdminJs.includes("data-edit-q"), "Admin klien harus mendukung Edit Soal (teks soal, teks opsi, dan kunci jawaban)");
 
 // 11. Validasi Live Monitoring, Spectate Modal & End-to-End Native Node.js API Server
 assert.ok(clientAdminHtml.includes('data-panel="live"'), "Admin klien harus punya panel Monitor & Spectate Live");

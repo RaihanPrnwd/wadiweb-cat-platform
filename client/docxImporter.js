@@ -145,16 +145,21 @@ function extractRelsMap(relsXml) {
 }
 
 function extractTextFromXmlFragment(xml) {
-  // Pertahankan <w:tab/> sebagai tab dan <w:br/> sebagai newline
+  // Hapus blok properti paragraf (<w:pPr>) agar definisi tab-stop tidak ikut dianggap karakter tab,
+  // lalu pertahankan teks biasa (<w:t>), teks rumus Word Math (<m:t>), <w:tab/>, <w:br/>, <w:cr/>, dan <w:noBreakHyphen/>.
+  const cleaned = String(xml || "").replace(/<w:pPr\b[^>]*>[\s\S]*?<\/w:pPr>/g, "");
   const parts = [];
-  const tokenRe = /<w:t(?:\s+[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\b[^>]*\/>|<w:br\b[^>]*\/>/g;
+  const tokenRe =
+    /<(?:w|m):t(?:\s+[^>]*)?>([\s\S]*?)<\/(?:w|m):t>|<w:tab\b[^>]*\/>|<w:(?:br|cr)\b[^>]*\/>|<w:noBreakHyphen\b[^>]*\/>/g;
   let m;
-  while ((m = tokenRe.exec(xml))) {
+  while ((m = tokenRe.exec(cleaned))) {
     if (m[1] !== undefined) {
       parts.push(decodeXmlEntities(m[1]));
     } else if (m[0].startsWith("<w:tab")) {
       parts.push("\t");
-    } else if (m[0].startsWith("<w:br")) {
+    } else if (m[0].startsWith("<w:noBreakHyphen")) {
+      parts.push("-");
+    } else {
       parts.push("\n");
     }
   }
@@ -305,7 +310,7 @@ async function parseDocxBlocks(arrayBuffer) {
    ========================================================= */
 function cleanSectionLabel(text) {
   return String(text || "")
-    .replace(/^(?:SUB\s*MATERI|TEST|BAGIAN\s+[IVX0-9]+\s*[:–-]?)\s*/i, "")
+    .replace(/^(?:SUB\s*MATERI|MATERI|TEST|BAGIAN\s+[IVX0-9]+\s*[:–-]?)\s*/i, "")
     .replace(/\s+\d+\s*SOAL.*$/i, "")
     .replace(/\s*[–—-]\s*\d+[.,]?\d*\s*MENIT.*$/i, "")
     .replace(/\s+/g, " ")
@@ -318,6 +323,7 @@ function isSectionHeading(text) {
   return (
     upper.startsWith("SUB MATERI ") ||
     upper.startsWith("TEST ") ||
+    upper.startsWith("MATERI ") ||
     upper.startsWith("BAGIAN ") ||
     /^KEMAMPUAN\s+(VERBAL|NUMERIK|FIGURAL)/.test(upper)
   );
@@ -341,8 +347,22 @@ function isDocumentMetaLine(text) {
   );
 }
 
-// Memecah opsi inline seperti "A.  GanjilB.  UmumC.  LangkaD.  SulitE.  Rumit" atau "C. Integrasi D. Sentimen"
-function parseOptionsLine(rawLine) {
+function parseSharedPassageHeader(line) {
+  const m = String(line || "")
+    .trim()
+    .match(
+      /^(?:Teks|Bacaan|Wacana|Informasi|Cerita|Tabel)\s+untuk\s+(?:menjawab\s+)?soal\s+nomor\s+(\d{1,3})\s*(?:sampai(?:\s+dengan)?|s\.?d\.?|hingga|[-–—])\s*(?:nomor\s+)?(\d{1,3})/i
+    );
+  if (!m) return null;
+  const startNum = Number(m[1]);
+  const endNum = Number(m[2]);
+  if (!Number.isFinite(startNum) || !Number.isFinite(endNum) || endNum < startNum) return null;
+  return { startNum, endNum };
+}
+
+// Memecah opsi inline seperti "A.  GanjilB.  UmumC.  Langka", "A. 10B. 20C. 30", atau "C. Integrasi  D. Sentimen"
+// tanpa salah memotong singkatan nama/gelar seperti "Dr. B. Habibie".
+export function parseOptionsLine(rawLine) {
   const line = String(rawLine || "").trim();
   const leadMatch = line.match(/^([A-E])\.[\s\t]*/);
   if (!leadMatch) return null;
@@ -351,16 +371,39 @@ function parseOptionsLine(rawLine) {
   const startLetterIdx = letters.indexOf(leadMatch[1]);
   const markers = [{ letter: leadMatch[1], index: 0, contentStart: leadMatch[0].length }];
   let searchFrom = leadMatch[0].length;
+  const abbrevGuardRe = /(?:^|[\s(])(?:Dr|Ir|Prof|Mr|Mrs|Ms|No|PT|CV|KH|K\.H|Hj|H|St|S|M|B|J|P|R)\.$/i;
 
   for (let i = startLetterIdx + 1; i < letters.length; i += 1) {
     const letter = letters[i];
-    const re = new RegExp(`(?:[\\s\\t]|(?<=[^A-Z0-9]))${letter}\\.[\\s\\t]+`, "g");
+    // Cocokkan penanda huruf berikutnya setelah tab, >=2 spasi, menempel langsung (GanjilB. / 10B.),
+    // atau 1 spasi selama bukan singkatan gelar/inisial nama.
+    const re = new RegExp(`(\\t| {2,}|\\S| )(${letter}\\.[\\s\\t]+)`, "g");
     re.lastIndex = searchFrom;
-    const m = re.exec(line);
-    if (!m) break;
-    const letterPos = line.indexOf(`${letter}.`, m.index);
-    markers.push({ letter, index: letterPos, contentStart: m.index + m[0].length });
-    searchFrom = m.index + m[0].length;
+    let found = null;
+    let m;
+    while ((m = re.exec(line))) {
+      const sep = m[1];
+      const letterPos = m.index + sep.length;
+      const contentStart = m.index + m[0].length;
+      const before = line.slice(0, letterPos).trimEnd();
+      const after = line.slice(contentStart);
+
+      if (sep === " ") {
+        // Hindari memotong frasa seperti "Dr. B. Habibie" atau "K.H. B. Wahid" atau "B. J. Habibie"
+        if (abbrevGuardRe.test(before)) continue;
+        if (/^[A-Z]\.\s/.test(after)) continue;
+      } else if (sep !== "\t" && !/^ {2,}$/.test(sep)) {
+        // Karakter menempel langsung (misal "GanjilB.  Umum" atau "10B. 20"):
+        // hindari akronim seperti "M.B.A." (huruf sebelum sep adalah titik)
+        if (before.endsWith(`.${sep}`) || /^[A-Z]\.$/.test(before.slice(-2))) continue;
+      }
+
+      found = { letter, index: letterPos, contentStart };
+      break;
+    }
+    if (!found) break;
+    markers.push(found);
+    searchFrom = found.contentStart;
   }
 
   if (markers.length >= 2) {
@@ -383,6 +426,7 @@ export async function parseSoalDocx(arrayBuffer, defaultCategory = "TIU") {
   let currentCategory = defaultCategory;
   let currentQ = null;
   let seenFirstQuestion = false;
+  let activePassage = null; // { startNum, endNum, category, lines: [], collecting: boolean }
 
   const pushCurrent = () => {
     if (!currentQ) return;
@@ -425,6 +469,8 @@ export async function parseSoalDocx(arrayBuffer, defaultCategory = "TIU") {
       const line = lines[li];
 
       if (isSectionHeading(line)) {
+        pushCurrent();
+        activePassage = null;
         const cleaned = cleanSectionLabel(line);
         if (cleaned && !/^KEMAMPUAN\s+/i.test(line)) {
           currentCategory = cleaned;
@@ -438,19 +484,51 @@ export async function parseSoalDocx(arrayBuffer, defaultCategory = "TIU") {
         continue;
       }
 
+      // Deteksi wacana/teks bersama: "Teks untuk menjawab soal nomor 6 sampai dengan nomor 8."
+      const passageHdr = parseSharedPassageHeader(line);
+      if (passageHdr) {
+        pushCurrent();
+        activePassage = {
+          startNum: passageHdr.startNum,
+          endNum: passageHdr.endNum,
+          category: currentCategory || defaultCategory,
+          lines: [line],
+          collecting: true
+        };
+        continue;
+      }
+
       // Cek apakah baris memulai soal baru: "1.\tTeks", "1. Teks", "1.LAZIM", atau "1." saja (figural)
       const qMatch = line.match(/^(\d{1,3})\.[\s\t]*(.*)$/);
       if (qMatch) {
         const num = Number(qMatch[1]);
         const bodyText = qMatch[2].trim();
-        // Cegah false positive angka desimal/teks biasa bila nomor terlalu aneh (misal > 250)
-        if (num >= 1 && num <= 250) {
+        // Cegah false positive daftar pernyataan bernomor di dalam batang soal
+        // (misal soal #12 berisi "Perhatikan pernyataan berikut:\n1. ...\n2. ..." sebelum opsi A-E muncul)
+        const isEmbeddedNumberedItem =
+          currentQ &&
+          currentQ.options.length === 0 &&
+          !currentQ.imageDataUrl &&
+          num !== currentQ.sourceNumber + 1 &&
+          (num === 1 || /(?::|berikut\.?|pernyataan\.?)$/i.test(currentQ.question) || /\n\d+\.\s/.test(currentQ.question));
+
+        if (!isEmbeddedNumberedItem && num >= 1 && num <= 250) {
           pushCurrent();
           seenFirstQuestion = true;
+          if (activePassage) {
+            activePassage.collecting = false;
+            if (num > activePassage.endNum || (currentCategory || defaultCategory) !== activePassage.category) {
+              activePassage = null;
+            }
+          }
+          const passagePrefix =
+            activePassage && num >= activePassage.startNum && num <= activePassage.endNum
+              ? `${activePassage.lines.join("\n")}\n\n`
+              : "";
           currentQ = {
             sourceNumber: num,
             category: currentCategory || defaultCategory,
-            question: bodyText,
+            question: `${passagePrefix}${bodyText}`.trim(),
             options: [],
             imageDataUrl: blk.images[0]?.dataUrl || null,
             tableRows: null,
@@ -459,6 +537,12 @@ export async function parseSoalDocx(arrayBuffer, defaultCategory = "TIU") {
           };
           continue;
         }
+      }
+
+      // Kumpulkan seluruh isi wacana bersama (termasuk poin A./B./C. atau bullet • di dalam teks bacaan)
+      if (activePassage && activePassage.collecting) {
+        activePassage.lines.push(line);
+        continue;
       }
 
       // Cek apakah baris adalah opsi A..E
@@ -477,12 +561,15 @@ export async function parseSoalDocx(arrayBuffer, defaultCategory = "TIU") {
           continue;
         }
 
-        // Baris lanjutan teks soal (sebelum opsi muncul) atau instruksi lanjutan
+        // Baris lanjutan teks soal (sebelum opsi muncul) atau lanjutan teks opsi multi-baris
         if (currentQ.options.length === 0) {
           currentQ.question = currentQ.question ? `${currentQ.question}\n${line}` : line;
           if (!currentQ.imageDataUrl && blk.images[0]?.dataUrl) {
             currentQ.imageDataUrl = blk.images[0].dataUrl;
           }
+        } else if (!isDocumentMetaLine(line)) {
+          const lastIdx = currentQ.options.length - 1;
+          currentQ.options[lastIdx] = `${currentQ.options[lastIdx]}\n${line}`.trim();
         }
       }
     }

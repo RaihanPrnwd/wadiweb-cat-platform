@@ -38,6 +38,31 @@ export function resolveExportRows(filteredRows = [], selectedKeys = new Set()) {
 }
 
 /**
+ * Filter & cari Bank Soal berdasarkan kategori + kata kunci (nomor soal #N, teks soal, opsi A-E, pembahasan, tabel).
+ * Mengembalikan array objek { question, originalNumber } agar nomor urut asli soal tetap akurat saat dicari.
+ */
+export function filterExamQuestions(questions = [], { search = "", category = "all" } = {}) {
+  const rawQuery = String(search || "").trim().toLowerCase();
+  const numQueryMatch = rawQuery.match(/^#?(\d+)$/);
+  const exactNum = numQueryMatch ? Number(numQueryMatch[1]) : null;
+
+  return (questions || [])
+    .map((q, idx) => ({ question: q, originalNumber: idx + 1 }))
+    .filter(({ question: q, originalNumber }) => {
+      if (category !== "all" && q.category !== category) return false;
+      if (!rawQuery) return true;
+      if (exactNum !== null && originalNumber === exactNum) return true;
+
+      const optText = Array.isArray(q.options) ? q.options.join(" ") : "";
+      const tblText = Array.isArray(q.tableRows)
+        ? q.tableRows.map((row) => (Array.isArray(row) ? row.join(" ") : "")).join(" ")
+        : "";
+      const hay = `#${originalNumber} ${q.category || ""} ${q.question || ""} ${optText} ${q.explanation || ""} ${tblText}`.toLowerCase();
+      return hay.includes(rawQuery);
+    });
+}
+
+/**
  * Filter & urutkan data rekap nilai peserta berdasarkan kriteria lengkap.
  * Sekaligus menghitung peringkat (rank) berdasarkan skor tertinggi lalu akurasi.
  */

@@ -16,6 +16,7 @@ import {
   computeRekapStats,
   paginateRows,
   resolveExportRows,
+  filterExamQuestions,
   getSubmissionRowKey,
   buildStyledExcelWorkbook,
   buildPrintablePdfHtml
@@ -489,6 +490,9 @@ function renderRekapTable() {
 function renderQuestionsView() {
   const listEl = document.getElementById("questions-list");
   const catFilterEl = document.getElementById("q-filter-cat");
+  const searchEl = document.getElementById("q-search");
+  const countEl = document.getElementById("q-search-count");
+  const resetSearchBtn = document.getElementById("btn-reset-q-search");
   const clearBtn = document.getElementById("btn-clear-exam-q");
   const addManualBtn = document.getElementById("btn-open-q-modal");
 
@@ -497,6 +501,8 @@ function renderQuestionsView() {
     clearBtn.classList.add("hidden");
     addManualBtn.disabled = true;
     catFilterEl.innerHTML = `<option value="all">Semua Sub-Materi</option>`;
+    if (countEl) countEl.textContent = "0 soal";
+    if (resetSearchBtn) resetSearchBtn.classList.add("hidden");
     listEl.innerHTML = `
       <div class="empty-state">
         <strong style="display:block;color:var(--navy);margin-bottom:0.35rem;">Bank Soal Kosong (0 Ujian)</strong>
@@ -520,7 +526,17 @@ function renderQuestionsView() {
   catFilterEl.value = uniqueCats.includes(prevCat) ? prevCat : "all";
 
   const selectedCat = catFilterEl.value;
-  const filtered = qs.filter((q) => selectedCat === "all" || q.category === selectedCat);
+  const searchQuery = searchEl?.value || "";
+  const filtered = filterExamQuestions(qs, { search: searchQuery, category: selectedCat });
+  const isFiltered = Boolean(searchQuery.trim()) || selectedCat !== "all";
+
+  if (countEl) {
+    countEl.textContent = isFiltered
+      ? `Menampilkan ${filtered.length} dari ${qs.length} soal`
+      : `${qs.length} soal tersedia`;
+    countEl.classList.toggle("active", isFiltered);
+  }
+  if (resetSearchBtn) resetSearchBtn.classList.toggle("hidden", !isFiltered);
 
   if (qs.length === 0) {
     listEl.innerHTML = `
@@ -532,31 +548,88 @@ function renderQuestionsView() {
     return;
   }
 
+  if (filtered.length === 0) {
+    listEl.innerHTML = `
+      <div class="empty-state">
+        <p style="margin-bottom:0.65rem;">Tidak ditemukan soal yang cocok dengan pencarian <strong>"${escapeHtml(searchQuery.trim())}"</strong>.</p>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-empty-reset-q-search">Tampilkan Semua Soal</button>
+      </div>
+    `;
+    document.getElementById("btn-empty-reset-q-search")?.addEventListener("click", () => {
+      if (searchEl) searchEl.value = "";
+      catFilterEl.value = "all";
+      renderQuestionsView();
+    });
+    return;
+  }
+
   listEl.innerHTML = filtered
     .map(
-      (q, idx) => `
+      ({ question: q, originalNumber }) => `
         <article class="q-card">
-          <div class="panel-head" style="margin-bottom:0;">
+          <div class="panel-head wrap" style="margin-bottom:0;">
             <div>
               <span class="status-badge trial">${escapeHtml(q.category)}</span>
-              <strong>Soal #${idx + 1}</strong>
-              ${q.imageDataUrl ? `<span class="status-badge ok" style="margin-left:0.35rem;">Bergambar</span>` : ""}
+              <strong>Soal #${originalNumber}</strong>
+              <span class="status-badge ok" style="margin-left:0.35rem;">Kunci: ${LETTERS[q.answerIndex] || "A"}</span>
+              ${q.imageDataUrl ? `<span class="status-badge ok" style="margin-left:0.25rem;">Bergambar</span>` : ""}
             </div>
-            <button type="button" class="btn btn-danger-soft btn-sm" data-del-q="${q.id}">Hapus</button>
+            <div class="q-card-actions">
+              <button type="button" class="btn btn-outline btn-sm" data-edit-q="${escapeHtml(q.id)}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                Edit
+              </button>
+              <button type="button" class="btn btn-danger-soft btn-sm" data-del-q="${escapeHtml(q.id)}">Hapus</button>
+            </div>
           </div>
-          <p style="white-space:pre-line;">${escapeHtml(q.question)}</p>
+          <p class="q-card-text">${escapeHtml(q.question)}</p>
           ${renderMiniTableHtml(q.tableRows)}
-          ${q.imageDataUrl ? `<img src="${q.imageDataUrl}" alt="Gambar Soal #${idx + 1}" class="q-media-img" loading="lazy" />` : ""}
+          ${q.imageDataUrl ? `<img src="${q.imageDataUrl}" alt="Gambar Soal #${originalNumber}" class="q-media-img" loading="lazy" />` : ""}
           <div class="q-opts">
             ${q.options
               .map((o, i) => `<div class="q-opt ${i === q.answerIndex ? "correct" : ""}">${LETTERS[i]}. ${escapeHtml(o)}</div>`)
               .join("")}
           </div>
-          ${q.explanation ? `<small style="color:var(--text-muted)"><strong>Pembahasan:</strong> ${escapeHtml(q.explanation)}</small>` : ""}
+          ${q.explanation ? `<small class="q-card-exp"><strong>Pembahasan:</strong> ${escapeHtml(q.explanation)}</small>` : ""}
         </article>
       `
     )
     .join("");
+}
+
+function openQuestionModal(editQuestionId = null) {
+  const ex = store?.exams.find((x) => x.id === activeBankExamId);
+  if (!ex) return;
+
+  const form = document.getElementById("question-form");
+  form.reset();
+
+  if (editQuestionId) {
+    const idx = (ex.questions || []).findIndex((q) => q.id === editQuestionId);
+    const target = idx >= 0 ? ex.questions[idx] : null;
+    if (!target) return;
+
+    document.getElementById("question-modal-title").textContent = `Edit Soal #${idx + 1}`;
+    document.getElementById("btn-save-question").textContent = "Simpan Perubahan";
+    document.getElementById("q-edit-id").value = target.id;
+    document.getElementById("q-cat").value = target.category || "TIU";
+    document.getElementById("q-text").value = target.question || "";
+    const opts = Array.isArray(target.options) ? target.options : [];
+    for (let i = 0; i < 5; i += 1) {
+      document.getElementById(`q-o${i}`).value = opts[i] ?? "";
+    }
+    document.getElementById("q-ans").value = String(Math.max(0, Math.min(4, Number(target.answerIndex) || 0)));
+    document.getElementById("q-exp").value = target.explanation || "";
+  } else {
+    document.getElementById("question-modal-title").textContent = "Tambah Soal Manual";
+    document.getElementById("btn-save-question").textContent = "Simpan Soal";
+    document.getElementById("q-edit-id").value = "";
+    document.getElementById("q-cat").value = "TIU";
+    document.getElementById("q-ans").value = "0";
+  }
+
+  document.getElementById("question-modal").classList.remove("hidden");
+  document.getElementById("q-text").focus();
 }
 
 /* =========================================================
@@ -713,7 +786,7 @@ async function previewExamDocxUpload() {
         (q, i) => `
           <div class="import-preview-item">
             <div><strong>#${i + 1} [${escapeHtml(q.category)}]</strong> • Kunci: <strong>${LETTERS[q.answerIndex]}</strong> ${q.imageDataUrl ? "• [Gambar]" : ""}</div>
-            <div style="margin-top:0.2rem;color:var(--text-muted)">${escapeHtml(q.question.slice(0, 115))}${q.question.length > 115 ? "..." : ""}</div>
+            <div style="margin-top:0.2rem;color:var(--text-muted);white-space:pre-line;overflow-wrap:anywhere;">${escapeHtml(q.question)}</div>
           </div>
         `
       )
@@ -1001,6 +1074,11 @@ async function init() {
       showToast("Paket ujian dihapus.");
       return;
     }
+    const editQBtn = e.target.closest("[data-edit-q]");
+    if (editQBtn) {
+      openQuestionModal(editQBtn.getAttribute("data-edit-q"));
+      return;
+    }
     const delQBtn = e.target.closest("[data-del-q]");
     if (delQBtn) {
       const ex = store.exams.find((x) => x.id === activeBankExamId);
@@ -1142,16 +1220,23 @@ async function init() {
     renderQuestionsView();
   });
   document.getElementById("q-filter-cat").addEventListener("change", renderQuestionsView);
+  document.getElementById("q-search").addEventListener("input", renderQuestionsView);
+  document.getElementById("btn-reset-q-search").addEventListener("click", () => {
+    document.getElementById("q-search").value = "";
+    document.getElementById("q-filter-cat").value = "all";
+    renderQuestionsView();
+  });
 
   document.getElementById("btn-open-q-modal").addEventListener("click", () => {
-    if (!activeBankExamId) return;
-    document.getElementById("question-modal").classList.remove("hidden");
+    openQuestionModal(null);
   });
 
   document.getElementById("question-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const ex = store.exams.find((x) => x.id === activeBankExamId);
     if (!ex) return;
+
+    const editId = document.getElementById("q-edit-id").value.trim();
     const opts = [
       document.getElementById("q-o0").value.trim(),
       document.getElementById("q-o1").value.trim(),
@@ -1159,16 +1244,43 @@ async function init() {
       document.getElementById("q-o3").value.trim(),
       document.getElementById("q-o4").value.trim()
     ].filter(Boolean);
-    const ansIdx = Math.min(Number(document.getElementById("q-ans").value) || 0, opts.length - 1);
+    if (opts.length < 2) {
+      showToast("Minimal harus ada 2 pilihan jawaban.");
+      return;
+    }
+    const ansIdx = Math.max(0, Math.min(Number(document.getElementById("q-ans").value) || 0, opts.length - 1));
+    const category = document.getElementById("q-cat").value.trim() || "TIU";
+    const questionText = document.getElementById("q-text").value.trim();
+    const explanation = document.getElementById("q-exp").value.trim();
 
     ex.questions = ex.questions || [];
+    if (editId) {
+      const idx = ex.questions.findIndex((q) => q.id === editId);
+      if (idx >= 0) {
+        ex.questions[idx] = {
+          ...ex.questions[idx],
+          category,
+          question: questionText,
+          options: opts,
+          answerIndex: ansIdx,
+          explanation
+        };
+        await saveTenantStoreAsync(store);
+        document.getElementById("question-modal").classList.add("hidden");
+        e.target.reset();
+        await renderAll();
+        showToast(`Perubahan Soal #${idx + 1} berhasil disimpan!`);
+        return;
+      }
+    }
+
     ex.questions.unshift({
       id: `q-${Date.now()}`,
-      category: document.getElementById("q-cat").value.trim() || "TIU",
-      question: document.getElementById("q-text").value.trim(),
+      category,
+      question: questionText,
       options: opts,
       answerIndex: ansIdx,
-      explanation: document.getElementById("q-exp").value.trim(),
+      explanation,
       imageDataUrl: null,
       isImageOnlyOptions: false,
       tableRows: null

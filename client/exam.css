@@ -438,7 +438,10 @@ body.exam-strict-mode .portal-footer {
 
 .q-body { padding: 1.2rem 0; flex: 1; }
 .anti-cheat-locked { user-select: none; -webkit-user-select: none; }
-.q-text { font-size: clamp(0.98rem, 1.2vw, 1.08rem); font-weight: 500; margin-bottom: 1rem; white-space: pre-line; }
+.q-text {
+  font-size: clamp(0.98rem, 1.2vw, 1.08rem); font-weight: 500; margin-bottom: 1rem;
+  white-space: pre-line; overflow-wrap: anywhere; word-break: break-word;
+}
 
 .q-table-slot {
   margin-bottom: 1rem;
@@ -495,6 +498,9 @@ body.exam-strict-mode .portal-footer {
   background: var(--surface);
   cursor: pointer;
   font-size: 0.94rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .opt-btn:hover { background: var(--surface-soft); }

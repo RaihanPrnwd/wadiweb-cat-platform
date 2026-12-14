@@ -163,6 +163,19 @@
                 <button type="button" class="btn btn-danger-soft btn-sm hidden" id="btn-clear-exam-q">Kosongkan Soal Ujian</button>
               </div>
             </div>
+
+            <!-- PENCARIAN BANK SOAL -->
+            <div class="q-search-bar" aria-label="Pencarian Bank Soal">
+              <div class="q-search-input-wrap">
+                <svg class="q-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="q-search" class="input-control q-search-input" placeholder="Cari nomor soal (#12), teks soal, teks pilihan A–E, sub-materi, atau pembahasan..." />
+              </div>
+              <div class="q-search-meta">
+                <span id="q-search-count" class="rekap-sel-info">0 soal</span>
+                <button type="button" id="btn-reset-q-search" class="btn btn-outline btn-sm hidden">Reset Cari</button>
+              </div>
+            </div>
+
             <div id="questions-list" class="questions-list"></div>
           </article>
         </section>
@@ -496,46 +509,57 @@
     </div>
   </div>
 
-  <!-- MODAL TAMBAH SOAL MANUAL KE UJIAN -->
-  <div id="question-modal" class="admin-modal hidden" role="dialog" aria-modal="true">
-    <div class="admin-modal-card">
-      <div class="modal-head">
-        <h3>Tambah Soal Manual</h3>
-        <button type="button" class="modal-close-btn" data-close="question-modal">✕</button>
+  <!-- MODAL TAMBAH / EDIT SOAL UJIAN -->
+  <div id="question-modal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="question-modal-title">
+    <div class="admin-modal-card import-modal-wide modal-shell">
+      <div class="modal-head sticky-head">
+        <div>
+          <h3 id="question-modal-title">Tambah Soal Manual</h3>
+          <small class="modal-subtitle">Ubah teks soal, teks pilihan jawaban A–E, kunci jawaban, atau pembahasan</small>
+        </div>
+        <button type="button" class="modal-close-btn" data-close="question-modal" aria-label="Tutup">✕</button>
       </div>
-      <form id="question-form" class="admin-form">
-        <div class="form-group">
-          <label for="q-cat">Kategori / Sub-Materi</label>
-          <input type="text" id="q-cat" class="input-control" value="TIU" required />
-        </div>
-        <div class="form-group">
-          <label for="q-text">Naskah Pertanyaan</label>
-          <textarea id="q-text" class="input-control" rows="3" required></textarea>
-        </div>
-        <div class="form-row-2">
-          <div class="form-group"><label for="q-o0">Opsi A</label><input type="text" id="q-o0" class="input-control" required /></div>
-          <div class="form-group"><label for="q-o1">Opsi B</label><input type="text" id="q-o1" class="input-control" required /></div>
-          <div class="form-group"><label for="q-o2">Opsi C</label><input type="text" id="q-o2" class="input-control" required /></div>
-          <div class="form-group"><label for="q-o3">Opsi D</label><input type="text" id="q-o3" class="input-control" required /></div>
-          <div class="form-group"><label for="q-o4">Opsi E (opsional)</label><input type="text" id="q-o4" class="input-control" /></div>
+      <form id="question-form" class="modal-form-shell">
+        <div class="modal-scroll-body">
+          <input type="hidden" id="q-edit-id" />
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="q-cat">Kategori / Sub-Materi *</label>
+              <input type="text" id="q-cat" class="input-control" value="TIU" required />
+            </div>
+            <div class="form-group">
+              <label for="q-ans">Kunci Jawaban Benar *</label>
+              <select id="q-ans" class="input-control">
+                <option value="0">Pilihan A</option>
+                <option value="1">Pilihan B</option>
+                <option value="2">Pilihan C</option>
+                <option value="3">Pilihan D</option>
+                <option value="4">Pilihan E</option>
+              </select>
+            </div>
+          </div>
+
           <div class="form-group">
-            <label for="q-ans">Kunci Jawaban</label>
-            <select id="q-ans" class="input-control">
-              <option value="0">A</option>
-              <option value="1">B</option>
-              <option value="2">C</option>
-              <option value="3">D</option>
-              <option value="4">E</option>
-            </select>
+            <label for="q-text">Naskah Pertanyaan *</label>
+            <textarea id="q-text" class="input-control" rows="5" required placeholder="Tulis atau edit naskah soal lengkap di sini..."></textarea>
+          </div>
+
+          <div class="q-edit-options-stack">
+            <div class="form-group"><label for="q-o0">Teks Pilihan A *</label><textarea id="q-o0" class="input-control" rows="2" required placeholder="Isi teks pilihan A..."></textarea></div>
+            <div class="form-group"><label for="q-o1">Teks Pilihan B *</label><textarea id="q-o1" class="input-control" rows="2" required placeholder="Isi teks pilihan B..."></textarea></div>
+            <div class="form-group"><label for="q-o2">Teks Pilihan C *</label><textarea id="q-o2" class="input-control" rows="2" required placeholder="Isi teks pilihan C..."></textarea></div>
+            <div class="form-group"><label for="q-o3">Teks Pilihan D *</label><textarea id="q-o3" class="input-control" rows="2" required placeholder="Isi teks pilihan D..."></textarea></div>
+            <div class="form-group"><label for="q-o4">Teks Pilihan E <span class="label-muted">(opsional jika soal 4 opsi)</span></label><textarea id="q-o4" class="input-control" rows="2" placeholder="Isi teks pilihan E (kosongkan jika hanya A–D)..."></textarea></div>
+          </div>
+
+          <div class="form-group">
+            <label for="q-exp">Pembahasan Singkat <span class="label-muted">(opsional)</span></label>
+            <textarea id="q-exp" class="input-control" rows="2" placeholder="Penjelasan jawaban benar..."></textarea>
           </div>
         </div>
-        <div class="form-group">
-          <label for="q-exp">Pembahasan Singkat (opsional)</label>
-          <input type="text" id="q-exp" class="input-control" placeholder="Penjelasan jawaban benar..." />
-        </div>
-        <div class="form-actions">
+        <div class="modal-sticky-foot">
           <button type="button" class="btn btn-outline" data-close="question-modal">Batal</button>
-          <button type="submit" class="btn btn-primary">Simpan Soal</button>
+          <button type="submit" id="btn-save-question" class="btn btn-primary">Simpan Soal</button>
         </div>
       </form>
     </div>
