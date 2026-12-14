@@ -24,7 +24,7 @@ const commandsByTenant = new Map();
 
 function sanitizeSlug(raw) {
   const clean = String(raw || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
-  return clean || "cakrahenta";
+  return clean || "default";
 }
 
 function getTenantFile(slug) {
