@@ -373,7 +373,27 @@ function renderQuestion() {
 
   document.getElementById("q-number").textContent = `Soal No. ${examState.currentIndex + 1} dari ${qs.length}`;
   document.getElementById("q-category").textContent =
-    q._groupTotal > 1 ? `${q.category} • Grup Bacaan ${q._groupPosition}/${q._groupTotal}` : q.category;
+    q._groupTotal > 1
+      ? `${q.category} • Grup No. ${q._groupStartNum}–${q._groupEndNum} (${q._groupPosition}/${q._groupTotal})`
+      : q.category;
+
+  const groupNoticeEl = document.getElementById("q-group-notice");
+  if (groupNoticeEl) {
+    if (q._groupTotal > 1) {
+      groupNoticeEl.innerHTML = `
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        <div>
+          <strong>Pemberitahuan Soal Satu Bacaan (No. ${q._groupStartNum} – ${q._groupEndNum}):</strong>
+          Soal nomor <strong>${q._groupStartNum} sampai ${q._groupEndNum}</strong> menggunakan satu wacana/pertanyaan dasar yang sama, hanya berbeda soal (<strong>Bagian ${q._groupPosition} dari ${q._groupTotal}</strong>).
+        </div>
+      `;
+      groupNoticeEl.classList.remove("hidden");
+    } else {
+      groupNoticeEl.innerHTML = "";
+      groupNoticeEl.classList.add("hidden");
+    }
+  }
+
   document.getElementById("q-text").textContent = q.question;
 
   const tableSlot = document.getElementById("q-table-slot");

@@ -425,6 +425,20 @@ export function prepareExamQuestions(questions, options = {}) {
   }
 
   const orderedUnits = shuffleQuestions ? shuffleArray(units, rng) : units;
+  let cursor = 1;
+  for (const unit of orderedUnits) {
+    if (unit.length > 1) {
+      const startNum = cursor;
+      const endNum = cursor + unit.length - 1;
+      unit.forEach((item, idx) => {
+        item._groupPosition = idx + 1;
+        item._groupTotal = unit.length;
+        item._groupStartNum = startNum;
+        item._groupEndNum = endNum;
+      });
+    }
+    cursor += unit.length;
+  }
   return orderedUnits.flat().map(({ _origIdx, ...rest }) => rest);
 }
 

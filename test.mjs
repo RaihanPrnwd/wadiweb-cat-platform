@@ -520,10 +520,15 @@ for (let trial = 1; trial <= 15; trial += 1) {
   assert.equal(i3, i2 + 1, "Grup bacaan soal ke-3 harus langsung setelah soal ke-2");
   assert.equal(shuffled[i1]._groupPosition, 1);
   assert.equal(shuffled[i1]._groupTotal, 3);
+  assert.equal(shuffled[i1]._groupStartNum, i1 + 1, "Nomor awal grup harus sesuai nomor tampil pasca-acak");
+  assert.equal(shuffled[i1]._groupEndNum, i3 + 1, "Nomor akhir grup harus sesuai nomor tampil pasca-acak");
   const l1 = shuffled.findIndex((x) => x.id === "lg1");
   const l2 = shuffled.findIndex((x) => x.id === "lg2");
   assert.equal(l2, l1 + 1, "Soal wacana bersama legacy (tanpa groupId) juga harus tetap berurutan");
+  assert.equal(shuffled[l1]._groupStartNum, l1 + 1);
+  assert.equal(shuffled[l1]._groupEndNum, l2 + 1);
 }
+assert.ok(clientHtml.includes('id="q-group-notice"'), "Portal siswa harus punya banner pemberitahuan rentang nomor soal satu bacaan");
 
 // 11. Validasi Live Monitoring, Spectate Modal & End-to-End Native Node.js API Server
 assert.ok(clientAdminHtml.includes('data-panel="live"'), "Admin klien harus punya panel Monitor & Spectate Live");
